@@ -1,0 +1,12 @@
+# 本地工具与依赖
+.tools/
+*.zip
+*.log
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# IDE 配置（可保留或忽略，按团队约定）
+.vscode/
+.idea/

@@ -1,0 +1,2247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>海外社媒代运营自动化工作台</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/tailwindcss@3.4.0/dist/tailwind.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.441.0/dist/umd/lucide.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<style>
+:root {
+  --primary:#2563EB; --primary-hover:#1D4ED8; --primary-light:#DBEAFE;
+  --bg:#F8FAFC; --bg-card:#FFFFFF; --bg-hover:#F1F5F9;
+  --text:#1F2937; --text-sec:#6B7280; --text-muted:#9CA3AF;
+  --border:#E5E7EB; --accent:#3B82F6;
+  --success:#10B981; --warning:#F59E0B; --danger:#EF4444;
+  --radius-sm:6px; --radius-md:10px; --radius-lg:14px;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.05);
+  --shadow-md:0 4px 12px rgba(0,0,0,.08);
+  --shadow-lg:0 8px 24px rgba(0,0,0,.1);
+}
+html[data-mode="dark"] {
+  --bg:#0F172A; --bg-card:#1E293B; --bg-hover:#334155;
+  --text:#F1F5F9; --text-sec:#94A3B8; --text-muted:#64748B;
+  --border:#334155; --primary-light:#1E3A5F;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{font-family:'Inter','Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font-family:inherit}
+h1,h2,h3,h4{font-family:'Playfair Display','Noto Sans SC',serif;font-weight:700}
+
+/* Layout */
+.app{display:flex;min-height:100vh}
+.sidebar{width:240px;background:var(--bg-card);border-right:1px solid var(--border);padding:20px 14px;position:fixed;top:0;left:0;bottom:0;overflow-y:auto;z-index:10}
+.sb-logo{display:flex;align-items:center;gap:10px;padding:0 8px 20px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.sb-logo-icon{width:36px;height:36px;background:linear-gradient(135deg,#2563EB,#3B82F6);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff}
+.sb-logo-text{font-weight:700;font-size:15px}
+.sb-logo-sub{font-size:11px;color:var(--text-muted)}
+.nav-section{margin-bottom:8px}
+.nav-section-title{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;padding:8px 10px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius-md);color:var(--text-sec);cursor:pointer;font-size:13.5px;font-weight:500;transition:all .2s;border:none;background:transparent;width:100%;text-align:left;width:calc(100% - 8px);margin:0 4px}
+.nav-item:hover{background:var(--bg-hover);color:var(--text)}
+.nav-item.active{background:var(--primary-light);color:var(--primary)}
+.nav-badge{margin-left:auto;background:var(--primary);color:#fff;font-size:10px;padding:2px 6px;border-radius:10px;font-weight:600}
+
+.main{margin-left:240px;flex:1;display:flex;flex-direction:column;min-height:100vh}
+.topbar{position:sticky;top:0;background:rgba(255,255,255,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:14px 32px;display:flex;align-items:center;justify-content:space-between;z-index:5}
+html[data-mode="dark"] .topbar{background:rgba(15,23,42,.85)}
+.topbar-title{font-size:20px;font-weight:700}
+.topbar-sub{font-size:13px;color:var(--text-sec);margin-top:2px}
+.content{padding:28px 32px;flex:1}
+
+/* Elements */
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;border:1px solid transparent;cursor:pointer;transition:all .15s;background:transparent}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn-secondary{background:var(--bg);color:var(--text);border-color:var(--border)}
+.btn-secondary:hover{background:var(--bg-hover)}
+.btn-outline{background:transparent;color:var(--primary);border-color:var(--primary)}
+.btn-outline:hover{background:var(--primary-light)}
+.btn-ghost{background:transparent;color:var(--text-sec)}
+.btn-ghost:hover{background:var(--bg-hover);color:var(--text)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-danger:hover{background:#DC2626}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-lg{padding:12px 24px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+.input,.textarea,.select{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;background:var(--bg-card);color:var(--text);transition:border-color .15s,box-shadow .15s}
+.input:focus,.textarea:focus,.select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.textarea{resize:vertical;min-height:100px}
+.label{display:block;font-size:13px;font-weight:500;margin-bottom:6px}
+.form-group{margin-bottom:16px}
+
+.tag{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500;background:var(--primary-light);color:var(--primary)}
+.tag-green{background:#D1FAE5;color:#065F46}
+.tag-orange{background:#FEF3C7;color:#92400E}
+.tag-red{background:#FEE2E2;color:#991B1B}
+.tag-gray{background:#F3F4F6;color:#4B5563}
+html[data-mode="dark"] .tag-green{background:rgba(16,185,129,.15);color:#34D399}
+html[data-mode="dark"] .tag-orange{background:rgba(245,158,11,.15);color:#FBBF24}
+html[data-mode="dark"] .tag-red{background:rgba(239,68,68,.15);color:#F87171}
+html[data-mode="dark"] .tag-gray{background:rgba(148,163,184,.2);color:#CBD5E1}
+
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+.stat-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;display:flex;align-items:center;gap:16px}
+.stat-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0}
+.stat-icon.blue{background:linear-gradient(135deg,#2563EB,#3B82F6)}
+.stat-icon.green{background:linear-gradient(135deg,#10B981,#34D399)}
+.stat-icon.orange{background:linear-gradient(135deg,#F59E0B,#FBBF24)}
+.stat-icon.purple{background:linear-gradient(135deg,#8B5CF6,#A78BFA)}
+.stat-value{font-size:28px;font-weight:700;line-height:1}
+.stat-label{font-size:13px;color:var(--text-sec);margin-top:4px}
+
+.materials-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.material-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;transition:all .2s;cursor:pointer}
+.material-card:hover{box-shadow:var(--shadow-md);border-color:var(--primary)}
+.material-thumb{width:100%;aspect-ratio:16/9;background:linear-gradient(135deg,#EFF6FF,#DBEAFE);border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;margin-bottom:12px;overflow:hidden}
+.material-thumb img{width:100%;height:100%;object-fit:cover}
+.material-title{font-size:14px;font-weight:600;margin-bottom:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.material-excerpt{font-size:12px;color:var(--text-sec);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:10px}
+.material-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal{background:var(--bg-card);border-radius:var(--radius-lg);width:100%;max-width:600px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column}
+.modal-header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.modal-title{font-size:17px;font-weight:700}
+.modal-body{padding:24px;overflow-y:auto;flex:1}
+.modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px}
+
+.toast-container{position:fixed;top:20px;right:20px;z-index:200;display:flex;flex-direction:column;gap:10px}
+.toast{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md);padding:12px 16px;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow-md);min-width:280px;animation:slideIn .25s}
+.toast.success{border-left:3px solid var(--success)}
+.toast.error{border-left:3px solid var(--danger)}
+.toast.info{border-left:3px solid var(--primary)}
+.toast-message{flex:1;font-size:13px}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+.guide-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:150;display:flex;align-items:center;justify-content:center;padding:20px}
+.guide-dialog{background:var(--bg-card);border-radius:16px;padding:40px;max-width:480px;text-align:center}
+.guide-step-icon{width:72px;height:72px;background:var(--primary-light);border-radius:20px;display:flex;align-items:center;justify-content:center;color:var(--primary);margin:0 auto 20px}
+
+.upload-zone{border:2px dashed var(--border);border-radius:var(--radius-lg);padding:48px 24px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg)}
+.upload-zone:hover,.upload-zone.dragging{border-color:var(--primary);background:var(--primary-light)}
+.upload-zone-icon{width:48px;height:48px;color:var(--primary);margin:0 auto 12px}
+
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:20px;flex-wrap:wrap}
+.tab{padding:10px 16px;border:none;background:transparent;cursor:pointer;color:var(--text-sec);font-size:14px;font-weight:500;border-bottom:2px solid transparent;transition:all .15s}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+
+.table{width:100%;border-collapse:collapse}
+.table th,.table td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--border);font-size:13px}
+.table th{font-weight:600;color:var(--text-sec);background:var(--bg)}
+.table tbody tr:hover{background:var(--bg-hover)}
+
+.mermaid{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;margin:16px 0;overflow-x:auto}
+.mermaid svg{max-width:100%;height:auto;display:block;margin:0 auto}
+
+.flex{display:flex}.flex-between{display:flex;justify-content:space-between;align-items:center}
+.flex-center{display:flex;align-items:center}.wrap{flex-wrap:wrap}
+.gap-2{gap:8px}.gap-3{gap:12px}.gap-4{gap:16px}
+.mb-2{margin-bottom:8px}.mb-3{margin-bottom:12px}.mb-4{margin-bottom:16px}.mb-6{margin-bottom:24px}
+.mt-2{margin-top:8px}.mt-4{margin-top:16px}
+.p-4{padding:16px}
+.text-muted{color:var(--text-sec)}.text-sm{font-size:12px}.text-lg{font-size:18px}
+
+.loader{width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty-state{text-align:center;padding:48px 24px;color:var(--text-sec)}
+.empty-state-icon{width:64px;height:64px;background:var(--bg);border-radius:20px;display:flex;align-items:center;justify-content:center;color:var(--text-muted);margin:0 auto 16px}
+
+.markdown-body{line-height:1.75}
+.markdown-body h1,.markdown-body h2,.markdown-body h3{margin-top:20px;margin-bottom:10px}
+.markdown-body p{margin-bottom:12px}
+.markdown-body ul,.markdown-body ol{padding-left:20px;margin-bottom:12px}
+.markdown-body code{background:var(--bg);padding:2px 6px;border-radius:4px;font-size:13px}
+.markdown-body pre{background:var(--bg);padding:12px;border-radius:8px;overflow-x:auto;margin-bottom:12px}
+
+.pagination{display:flex;gap:6px;margin-top:16px;justify-content:center}
+.pagination button{min-width:32px;height:32px;border:1px solid var(--border);background:var(--bg-card);border-radius:6px;cursor:pointer;font-size:13px}
+.pagination button.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+.section-title{font-size:18px;font-weight:700}
+.section-desc{font-size:13px;color:var(--text-sec);margin-top:4px}
+.section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px}
+
+.filter-bar{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.filter-bar .input,.filter-bar .select{max-width:240px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;font-size:12px;background:var(--bg);border:1px solid var(--border);cursor:pointer}
+.chip.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+.settings-section{margin-bottom:32px}
+.settings-section h3{font-size:15px;font-weight:600;margin-bottom:12px}
+.settings-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border)}
+.settings-row:last-child{border-bottom:none}
+.settings-row-info{flex:1}
+.settings-row-title{font-weight:500;font-size:14px}
+.settings-row-desc{font-size:12px;color:var(--text-sec);margin-top:2px}
+
+.switch{position:relative;width:42px;height:24px;background:var(--border);border-radius:20px;cursor:pointer;transition:background .2s;border:none;padding:0}
+.switch.on{background:var(--primary)}
+.switch::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;background:#fff;border-radius:50%;transition:transform .2s}
+.switch.on::after{transform:translateX(18px)}
+
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.size-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;text-align:center;cursor:pointer;transition:all .2s}
+.size-card:hover{border-color:var(--primary);background:var(--primary-light)}
+.size-card.active{border-color:var(--primary);background:var(--primary-light);box-shadow:0 0 0 2px var(--primary)}
+.size-visual{background:#fff;border:1px solid var(--border);margin:0 auto 10px;display:flex;align-items:center;justify-content:center;color:var(--text-sec);font-size:11px;overflow:hidden}
+html[data-mode="dark"] .size-visual{background:var(--bg-card)}
+
+.size-card.active .size-visual{border-color:var(--primary);color:var(--primary)}
+
+/* scrollbar */
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:#94A3B8}
+html[data-mode="dark"] ::-webkit-scrollbar-thumb{background:#475569}
+
+/* responsive */
+@media(max-width:1024px){.stats-grid{grid-template-columns:repeat(2,1fr)}.grid-3{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%);transition:transform .3s}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .content{padding:20px 16px}
+  .stats-grid{grid-template-columns:1fr}
+  .grid-2,.grid-3{grid-template-columns:1fr}
+  .topbar{padding:12px 16px}
+}
+</style>
+</head>
+<body>
+<div id="app-root"></div>
+<div id="modal-root"></div>
+<div id="guide-root"></div>
+<div id="toast-root" class="toast-container"></div>
+<script>
+window.__lang = localStorage.getItem('lang') || 'zh';
+window.__theme = localStorage.getItem('theme') || 'light';
+/* ============ PART 1: 国际化与工具 ============ */
+const I18N = {
+  zh: {
+    appName:'海外社媒工作台', appSub:'代运营自动化工具',
+    dashboard:'数据概览', materials:'素材库', copywriting:'AI 文案',
+    imageProcess:'图片处理', leads:'线索管理', settings:'设置中心',
+    newMaterial:'新建素材', importWeb:'网页导入', export:'导出',
+    search:'搜索', tags:'标签', all:'全部', recentActivity:'最近活动',
+    quickActions:'快捷入口', totalMaterials:'素材总数', totalCopywriting:'文案总数',
+    totalLeads:'线索总数', thisMonth:'本月新增', noData:'暂无数据',
+    add:'添加', edit:'编辑', del:'删除', save:'保存', cancel:'取消', confirm:'确认',
+    upload:'上传', dragOrClick:'拖拽文件到此处，或点击选择',
+    selectPlatforms:'选择平台', generateCopy:'生成文案', linkedin:'LinkedIn',
+    facebook:'Facebook', instagram:'Instagram', x:'X (Twitter)',
+    apiConfig:'API 配置', modelSelect:'选择 AI 模型', apiKey:'API Key',
+    enterApiKey:'请输入你的 API Key', dataMgmt:'数据管理', backup:'备份与恢复',
+    exportData:'导出数据', importData:'导入数据', clearAll:'清空所有数据',
+    language:'语言', theme:'主题', lightMode:'明亮模式', darkMode:'深色模式',
+    status:'状态', pending:'待联系', contacted:'已联系', converted:'已转化', lost:'已流失',
+    monthlyReport:'月度报告', reportMonth:'报告月份', actions:'操作',
+    view:'查看', copyBtn:'复制', copied:'已复制',
+    success:'操作成功', error:'操作失败', loading:'加载中...', generating:'正在生成...',
+    historyTitle:'文案历史', backToEditor:'返回编辑器', sizePreset:'预设尺寸',
+    batchExport:'批量导出', processing:'处理中', download:'下载',
+    deleteConfirm:'确认删除', deleteConfirmMsg:'删除后将进入回收站，30 天内可恢复。',
+    clearAllConfirm:'确认清空所有数据？',
+    clearAllConfirmMsg:'此操作将清空所有数据，且无法恢复。请输入 DELETE 进行二次确认。',
+    inputTitle:'请输入素材标题', inputContent:'请输入素材内容',
+    urlInput:'粘贴 URL', urlPlaceholder:'https://example.com/story',
+    contentInput:'粘贴内容', contentPlaceholder:'在甲方官网看到品牌故事？复制正文内容粘贴到这里...',
+    cleanContent:'智能清洗', sourceUrl:'来源 URL', category:'分类',
+    createdAt:'创建时间', updatedAt:'更新时间', industry:'行业', region:'地区',
+    followers:'粉丝数', email:'邮箱', notes:'备注', handle:'账号',
+    frequency:'互动频率', high:'高', medium:'中', low:'低',
+    importExcel:'Excel 批量导入', exportExcel:'导出 Excel',
+    generateMonthly:'生成月度报告',
+    welcomeTitle:'欢迎使用海外社媒工作台',
+    welcomeDesc:'这是一个为海外社媒代运营量身打造的效率工具',
+    step1Title:'第一步：管理素材', step1Desc:'把甲方的品牌故事、产品资料统一存进素材库',
+    step2Title:'第二步：AI 生成文案', step2Desc:'选中素材，一键生成四大平台的差异化文案',
+    step3Title:'第三步：批量处理图片', step3Desc:'上传一张图，自动按各平台尺寸批量裁剪',
+    step4Title:'第四步：管理线索', step4Desc:'把互动账号录进来，跟进、转化、导出一步搞定',
+    getStarted:'开始使用', skip:'跳过', nextStep:'下一步', prevStep:'上一步',
+    settingsSaved:'设置已保存', apiKeySaved:'API Key 已保存',
+    materialDeleted:'素材已删除', copyGenerated:'文案生成成功',
+    tagDeleted:'标签已删除', deleteTagConfirmMsg:'确定要删除这个标签吗？该标签将从所有素材中移除。',
+    imageCopyHint:'图片素材不支持直接复制文本',
+    titlesGenerated:'标题生成成功', imageProcessed:'图片处理完成',
+    leadsExported:'线索已导出', reportGenerated:'月度报告已生成',
+    loadingDemoData:'正在加载示例数据...', demoDataLoaded:'示例数据已加载',
+    demoDataHint:'已为你载入一批示例数据，可以直接体验所有功能',
+    noMaterialsYet:'还没有素材', noMaterialsDesc:'点击"新建素材"或"网页导入"开始吧',
+    noCopywritingYet:'还没有生成过文案', noLeadsYet:'还没有线索',
+    trash:'回收站', restore:'恢复', permanentlyDelete:'永久删除', emptyTrash:'清空回收站',
+    filter:'筛选', viewMode:'视图', cardView:'卡片', listView:'列表',
+    preview:'预览', copyAll:'复制全部', regenerate:'重新生成',
+    newCopywriting:'新建文案', selectMaterial:'选择素材', pasteText:'直接粘贴文本',
+    noMaterialsForCopy:'暂无可选素材，请先到素材库添加',
+    uploadImages:'上传图片', uploadHint:'支持 JPG / PNG / WEBP，可批量上传',
+    selectSize:'选择目标尺寸', processImages:'开始处理',
+    reels:'Reels', story:'Story', feedSquare:'Feed 方形', feedPortrait:'Feed 竖版',
+    feedLandscape:'Feed 横版', coverHorizontal:'视频封面（横版）', coverVertical:'视频封面（竖版）',
+    downloadedFiles:'已下载 {count} 个文件', addToLeads:'加入线索', newLead:'新线索',
+    searchPlaceholder:'搜索标题、内容、标签...', tagManagement:'标签管理',
+    addTag:'添加标签', createTag:'新建标签', tagName:'标签名称',
+    storageEstimate:'存储估算', spaceUsed:'已使用', backupNow:'立即备份',
+    archiveOld:'归档老数据', performanceTip:'性能提示',
+    perfTipContent:'长期使用建议每周导出一次备份，超过 90 天的老数据可归档',
+    titleSuggestions:'视频封面标题建议', titleCount:'生成 5 个候选',
+    totalNewLeads:'新增线索', totalConverted:'已转化', conversionRate:'转化率',
+    languageLabel:'界面语言', themeLabel:'界面主题',
+    aboutTitle:'关于', version:'版本', versionNum:'v1.0.0',
+    copywritingTemplates:'文案模板', platformSpecific:'按平台定制',
+    characterCount:'字数', subtitle:'副标题', mainCopy:'主文案', hashtags:'话题标签',
+    postText:'帖子正文',
+    guide:'新手引导', copywritingDesc:'输入核心信息，AI 自动按平台规则生成合规文案',
+    template:'模板', custom:'自定义', output:'输出结果', outputDesc:'AI 生成的文案，可直接复制使用',
+    outputPlaceholder:'点击"生成"按钮开始创作', generate:'生成', prompt:'提示词',
+    promptPlaceholder:'描述你想生成的文案', noResult:'暂无结果', noApiKey:'请先在【设置】配置 API Key',
+    generateSuccess:'生成成功', uploadImage:'上传图片', imageDesc:'把一张图裁成 15+ 种社媒尺寸，自动归档',
+    sizesTitle:'选择目标尺寸', exportResult:'导出结果', uploadFirst:'请先上传图片',
+    newLead:'新建线索', name:'姓名', status:'状态', new:'新增', contacted:'已联系', converted:'已转化',
+    note:'备注', nameRequired:'请输入姓名', viewTrash:'查看回收站', clearTrash:'清空回收站',
+    close:'关闭', storageStatus:'存储占用', backupData:'数据备份', exportJson:'导出 JSON',
+    importJson:'导入 JSON', clearData:'清空数据', clearAllData:'清空所有本地数据',
+    clearDataMsg:'此操作将清空所有本地数据，无法恢复。请谨慎操作。',
+    importConfirm:'确认导入', importMsg:'导入将覆盖当前所有数据，建议先导出备份。',
+    about:'关于', aboutDesc:'一款专为海外社媒代运营打造的效率工具，数据全在本地，安全无忧。',
+    techStack:'Tailwind + Vanilla JS + LocalStorage',
+    selectModel:'选择 AI 模型', apiKeyDesc:'Key 仅保存在本地，不会上传任何服务器',
+    apiKeyPlaceholder:'输入你的 API Key', importMsg:'',
+    conversionRate:'转化率', historyTitle:'文案历史',
+    generating:'生成中...',
+    templateMode:'模板创作', remixMode:'二次创作', remixHint:'AI 会先学习你选择的素材和历史高流量帖子，再生成独特新文案',
+    templateHint:'按内置模板填写关键信息，快速生成平台文案',
+    selectReferenceMaterials:'选择参考素材（可多选）', highTrafficPosts:'历史高流量帖子',
+    pasteHighTrafficPosts:'粘贴 1-3 篇表现最好的历史帖子原文...', remixPostsHint:'可贴原文或核心观点，AI 会学习其风格与切入点',
+    remixDesc:'基于品牌素材和高流量帖子，让 AI 理解语境后创作新文案。每篇产出都会避免模板化。',
+    remixBrief:'新文案方向 / 角度', remixBriefPlaceholder:'例如：突出环保理念，面向欧洲 B2B 买家...',
+    noTextMaterials:'暂无文本素材，请先到素材库添加',
+    officialSite:'官网', externalMaterial:'外部资料',
+    importWebDesc:'输入 URL 一键抓取网页正文，或手动粘贴原文。支持基础清洗和 AI 深度提取（需配置 API Key）',
+    sourceType:'来源类型', useAiExtract:'使用 AI 深度提取',
+    aiExtractHint:'会把清洗后的正文发给 AI，自动提炼文章主体、去除导航广告等噪声',
+    aiExtractNoKey:'尚未配置 API Key，AI 深度提取不可用；仅执行基础清洗',
+    cleanSuccess:'清洗完成', untitled:'未命名',
+    aiExtractFailed:'AI 提取失败',
+    fetchUrlBtn:'自动抓取', fetching:'抓取中...',
+    fetchingStatus:'正在请求网页，可能需要几秒...',
+    fetchSuccess:'抓取成功，可编辑后保存',
+    fetchFailed:'抓取失败',
+    inputUrl:'请输入 URL', invalidUrl:'请输入有效的 http/https 链接',
+    urlFetchHint:'输入 URL 后点击"自动抓取"，系统会优先使用你在设置中心配置的私有代理，未配置时回退公共代理。',
+    proxyUrl:'私有代理地址',
+    proxyUrlDesc:'用于自动抓取网页内容。可填写 Cloudflare Workers / Vercel 等自建代理，例如 https://your-worker.xxx.workers.dev/?url='
+  },
+  en: {
+    appName:'Social Media Hub', appSub:'Ops Automation',
+    dashboard:'Dashboard', materials:'Materials', copywriting:'AI Copywriting',
+    imageProcess:'Image Tool', leads:'Leads', settings:'Settings',
+    newMaterial:'New Material', importWeb:'Web Import', export:'Export',
+    search:'Search', tags:'Tags', all:'All', recentActivity:'Recent Activity',
+    quickActions:'Quick Actions', totalMaterials:'Total Materials', totalCopywriting:'Total Copywriting',
+    totalLeads:'Total Leads', thisMonth:'This Month', noData:'No Data',
+    add:'Add', edit:'Edit', del:'Delete', save:'Save', cancel:'Cancel', confirm:'Confirm',
+    upload:'Upload', dragOrClick:'Drag files here, or click to select',
+    selectPlatforms:'Select Platforms', generateCopy:'Generate Copy',
+    linkedin:'LinkedIn', facebook:'Facebook', instagram:'Instagram', x:'X (Twitter)',
+    apiConfig:'API Config', modelSelect:'Select AI Model', apiKey:'API Key',
+    enterApiKey:'Enter your API Key', dataMgmt:'Data Management', backup:'Backup & Restore',
+    exportData:'Export Data', importData:'Import Data', clearAll:'Clear All Data',
+    language:'Language', theme:'Theme', lightMode:'Light', darkMode:'Dark',
+    status:'Status', pending:'Pending', contacted:'Contacted', converted:'Converted', lost:'Lost',
+    monthlyReport:'Monthly Report', reportMonth:'Report Month', actions:'Actions',
+    view:'View', copyBtn:'Copy', copied:'Copied',
+    success:'Success', error:'Error', loading:'Loading...', generating:'Generating...',
+    historyTitle:'Copywriting History', backToEditor:'Back to Editor',
+    sizePreset:'Size Presets', batchExport:'Batch Export', processing:'Processing',
+    download:'Download',
+    deleteConfirm:'Confirm Delete', deleteConfirmMsg:'Items go to Trash, restorable within 30 days.',
+    clearAllConfirm:'Confirm Clear All?',
+    clearAllConfirmMsg:'This will permanently delete ALL data. Type DELETE to confirm.',
+    inputTitle:'Enter title', inputContent:'Enter content',
+    urlInput:'Paste URL', urlPlaceholder:'https://example.com/story',
+    contentInput:'Paste Content', contentPlaceholder:'Copy the brand story from the brand website...',
+    cleanContent:'Smart Clean', sourceUrl:'Source URL', category:'Category',
+    createdAt:'Created', updatedAt:'Updated', industry:'Industry', region:'Region',
+    followers:'Followers', email:'Email', notes:'Notes', handle:'Handle',
+    frequency:'Frequency', high:'High', medium:'Medium', low:'Low',
+    importExcel:'Import from Excel', exportExcel:'Export to Excel',
+    generateMonthly:'Generate Monthly Report',
+    welcomeTitle:'Welcome to Social Media Hub',
+    welcomeDesc:'An operations automation tool for social media marketing agencies',
+    step1Title:'Step 1: Manage Materials', step1Desc:'Store brand stories and assets in one place',
+    step2Title:'Step 2: AI Copywriting', step2Desc:'Generate platform-specific copy with AI',
+    step3Title:'Step 3: Batch Image Processing', step3Desc:'Auto-crop images for each platform',
+    step4Title:'Step 4: Manage Leads', step4Desc:'Track leads and export reports',
+    getStarted:'Get Started', skip:'Skip', nextStep:'Next', prevStep:'Previous',
+    settingsSaved:'Settings saved', apiKeySaved:'API Key saved',
+    materialDeleted:'Material moved to Trash', copyGenerated:'Copy generated',
+    tagDeleted:'Tag deleted', deleteTagConfirmMsg:'Are you sure you want to delete this tag? It will be removed from all materials.',
+    imageCopyHint:'Image material does not support direct text copy',
+    titlesGenerated:'Titles generated', imageProcessed:'Images processed',
+    leadsExported:'Leads exported', reportGenerated:'Monthly report generated',
+    loadingDemoData:'Loading demo data...', demoDataLoaded:'Demo data loaded',
+    demoDataHint:'Sample data loaded for you to try',
+    noMaterialsYet:'No materials yet', noMaterialsDesc:'Click "New Material" or "Web Import"',
+    noCopywritingYet:'No copywriting yet', noLeadsYet:'No leads yet',
+    trash:'Trash', restore:'Restore', permanentlyDelete:'Delete Forever', emptyTrash:'Empty Trash',
+    filter:'Filter', viewMode:'View', cardView:'Card', listView:'List',
+    preview:'Preview', copyAll:'Copy All', regenerate:'Regenerate',
+    newCopywriting:'New Copy', selectMaterial:'Select Material', pasteText:'Paste Text',
+    noMaterialsForCopy:'No materials yet. Add some first.',
+    uploadImages:'Upload Images', uploadHint:'Supports JPG / PNG / WEBP, batch upload',
+    selectSize:'Select Target Size', processImages:'Process Images',
+    reels:'Reels', story:'Story', feedSquare:'Square', feedPortrait:'Portrait',
+    feedLandscape:'Landscape', coverHorizontal:'Video Cover (H)', coverVertical:'Video Cover (V)',
+    downloadedFiles:'{count} files downloaded', addToLeads:'Add to Leads', newLead:'New Lead',
+    searchPlaceholder:'Search title, content, tags...', tagManagement:'Tag Management',
+    addTag:'Add Tag', createTag:'New Tag', tagName:'Tag Name',
+    storageEstimate:'Storage', spaceUsed:'Used', backupNow:'Backup Now',
+    archiveOld:'Archive Old Data', performanceTip:'Performance Tip',
+    perfTipContent:'Export backup weekly, archive data older than 90 days',
+    titleSuggestions:'Video Cover Title Suggestions', titleCount:'5 candidate titles',
+    totalNewLeads:'New Leads', totalConverted:'Converted', conversionRate:'Conversion Rate',
+    languageLabel:'Language', themeLabel:'Theme',
+    aboutTitle:'About', version:'Version', versionNum:'v1.0.0',
+    copywritingTemplates:'Templates', platformSpecific:'Platform-Specific',
+    characterCount:'Chars', subtitle:'Subtitle', mainCopy:'Main Copy', hashtags:'Hashtags',
+    postText:'Post Text',
+    guide:'Guide', copywritingDesc:'Input key info, AI generates platform-compliant copy',
+    template:'Template', custom:'Custom', output:'Output', outputDesc:'AI-generated copy, ready to use',
+    outputPlaceholder:'Click Generate to start', generate:'Generate', prompt:'Prompt',
+    promptPlaceholder:'Describe what you want', noResult:'No result', noApiKey:'Please set API Key in Settings first',
+    generateSuccess:'Generated', uploadImage:'Upload Image', imageDesc:'Crop one image to 15+ sizes, auto-archive',
+    sizesTitle:'Target Sizes', exportResult:'Export', uploadFirst:'Please upload an image first',
+    newLead:'New Lead', name:'Name', status:'Status', new:'New', contacted:'Contacted', converted:'Converted',
+    note:'Note', nameRequired:'Please enter name', viewTrash:'Trash', clearTrash:'Empty Trash',
+    close:'Close', storageStatus:'Storage', backupData:'Backup', exportJson:'Export JSON',
+    importJson:'Import JSON', clearData:'Clear Data', clearAllData:'Clear All Local Data',
+    clearDataMsg:'This will wipe ALL local data and cannot be undone.',
+    importConfirm:'Confirm Import', importMsg:'Import will overwrite current data. Backup first if needed.',
+    about:'About', aboutDesc:'An ops automation tool for social media agencies. All data stays local.',
+    techStack:'Tailwind + Vanilla JS + LocalStorage',
+    selectModel:'Select AI Model', apiKeyDesc:'Key stored locally only, never uploaded',
+    apiKeyPlaceholder:'Enter your API Key',
+    conversionRate:'Conversion Rate', historyTitle:'History',
+    generating:'Generating...',
+    templateMode:'Template Mode', remixMode:'Remix Mode', remixHint:'AI learns from selected materials and high-performing posts, then writes unique copy',
+    templateHint:'Fill template fields to quickly generate platform copy',
+    selectReferenceMaterials:'Select reference materials', highTrafficPosts:'High-traffic posts',
+    pasteHighTrafficPosts:'Paste 1-3 best-performing posts...', remixPostsHint:'Paste original copy or key angles for AI to learn from',
+    remixDesc:'Based on brand assets and high-performing posts, AI understands context and creates fresh, non-templated copy.',
+    remixBrief:'New direction / angle', remixBriefPlaceholder:'e.g. highlight sustainability, target European B2B buyers...',
+    noTextMaterials:'No text materials yet. Add some in the library first.',
+    officialSite:'Official Site', externalMaterial:'External Source',
+    importWebDesc:'Enter a URL to auto-fetch webpage content, or paste raw text manually. Supports basic cleaning and AI deep extraction (requires API Key).',
+    sourceType:'Source Type', useAiExtract:'Use AI deep extraction',
+    aiExtractHint:'Sends cleaned text to AI to extract the article body and remove navigation/ad noise',
+    aiExtractNoKey:'No API Key configured. AI extraction unavailable; only basic cleaning runs.',
+    cleanSuccess:'Cleaned', untitled:'Untitled',
+    aiExtractFailed:'AI extraction failed',
+    fetchUrlBtn:'Auto Fetch', fetching:'Fetching...',
+    fetchingStatus:'Requesting the page, this may take a few seconds...',
+    fetchSuccess:'Fetched successfully. You can edit before saving.',
+    fetchFailed:'Fetch failed',
+    inputUrl:'Please enter a URL', invalidUrl:'Please enter a valid http/https link',
+    urlFetchHint:'Enter a URL and click "Auto Fetch". The system will use your private proxy configured in Settings first, falling back to public proxies if not set.',
+    proxyUrl:'Private Proxy URL',
+    proxyUrlDesc:'Used for auto-fetching webpage content. You can use a self-hosted proxy such as Cloudflare Workers / Vercel, e.g. https://your-worker.xxx.workers.dev/?url='
+  }
+};
+const t = k => (I18N[window.__lang] && I18N[window.__lang][k]) || k;
+const tr = (obj, field) => {
+  if (!obj) return '';
+  if (typeof obj === 'string') return obj;
+  if (obj[window.__lang]) return obj[window.__lang];
+  const other = window.__lang === 'zh' ? 'en' : 'zh';
+  return obj[other] || '';
+};
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const now = () => new Date().toISOString();
+const fmtDate = iso => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+const esc = s => { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; };
+
+/* Toast */
+const showToast = (msg, type = 'info') => {
+  const icons = { success:'check-circle', error:'alert-circle', info:'info' };
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<i data-lucide="${icons[type]}" class="toast-icon" style="width:18px;height:18px"></i><span class="toast-message"></span>`;
+  el.querySelector('.toast-message').textContent = msg;
+  document.getElementById('toast-root').appendChild(el);
+  if (window.lucide) lucide.createIcons();
+  setTimeout(() => el.remove(), 4000);
+};
+
+/* Modal */
+const showModal = ({ title, body, footer, size = '' }) => {
+  const root = document.getElementById('modal-root');
+  root.innerHTML = `<div class="modal-overlay"><div class="modal ${size}"><div class="modal-header"><div class="modal-title"></div><button class="btn btn-ghost btn-sm" data-close><i data-lucide="x" class="w-4 h-4"></i></button></div><div class="modal-body"></div><div class="modal-footer"></div></div></div>`;
+  const m = root.firstChild;
+  m.querySelector('.modal-title').textContent = title;
+  m.querySelector('.modal-body').innerHTML = body;
+  const ft = m.querySelector('.modal-footer');
+  (footer || []).forEach(f => {
+    const b = document.createElement('button');
+    b.className = `btn ${f.class || 'btn-secondary'}`;
+    b.textContent = f.label;
+    b.onclick = () => { if (f.action) f.action(); if (f.close !== false) closeModal(); };
+    ft.appendChild(b);
+  });
+  m.querySelector('[data-close]').onclick = closeModal;
+  if (window.lucide) lucide.createIcons();
+  return m;
+};
+
+// 显示模态框并返回 Promise（用于简化调用）
+function showModalPromise({ title, body, footer, size = '' }) {
+  return new Promise(resolve => {
+    const root = document.getElementById('modal-root');
+    root.innerHTML = `<div class="modal-overlay"><div class="modal ${size}"><div class="modal-header"><div class="modal-title"></div><button class="btn btn-ghost btn-sm" data-close><i data-lucide="x" class="w-4 h-4"></i></button></div><div class="modal-body"></div><div class="modal-footer"></div></div></div>`;
+    const m = root.firstChild;
+    m.querySelector('.modal-title').textContent = title;
+    m.querySelector('.modal-body').innerHTML = body;
+    const ft = m.querySelector('.modal-footer');
+    (footer || []).forEach(f => {
+      const b = document.createElement('button');
+      b.className = `btn ${f.class || 'btn-secondary'}`;
+      b.textContent = f.label;
+      b.onclick = () => {
+        const result = f.action ? f.action() : undefined;
+        if (f.close !== false) { closeModal(); resolve(result); }
+        else { resolve(result); }
+      };
+      ft.appendChild(b);
+    });
+    m.querySelector('[data-close]').onclick = () => { closeModal(); resolve(null); };
+    if (window.lucide) lucide.createIcons();
+  });
+}
+const closeModal = () => { document.getElementById('modal-root').innerHTML = ''; };
+
+const confirmModal = ({ title, content, onConfirm, danger = false, needDeleteWord = false }) => {
+  let inputHtml = '';
+  if (needDeleteWord) inputHtml = `<input id="__confirm_input" class="input" style="margin-top:12px" placeholder="DELETE">`;
+  showModal({
+    title,
+    body: `<div>${content}</div>${inputHtml}`,
+    footer: [
+      { label: t('cancel'), class:'btn-ghost' },
+      { label: t('confirm'), class: danger ? 'btn-danger' : 'btn-primary', action: () => {
+        if (needDeleteWord) {
+          const v = document.getElementById('__confirm_input').value;
+          if (v !== 'DELETE') { showToast('Type DELETE to confirm', 'error'); return false; }
+        }
+        onConfirm && onConfirm();
+      }}
+    ]
+  });
+};
+
+/* ============ PART 2: 存储 ============ */
+const LS_KEYS = { MATERIALS:'sm_materials', TAGS:'sm_tags', COPYWRITING:'sm_copywriting', LEADS:'sm_leads', TRASH:'sm_trash' };
+const DEFAULT_SETTINGS = { model:'deepseek', apiKey:'', proxyUrl:'', storageUsed:0 };
+const Store = {
+  load() {
+    window.__materials = JSON.parse(localStorage.getItem(LS_KEYS.MATERIALS) || '[]');
+    window.__tags = JSON.parse(localStorage.getItem(LS_KEYS.TAGS) || '[]');
+    window.__copywriting = JSON.parse(localStorage.getItem(LS_KEYS.COPYWRITING) || '[]');
+    window.__leads = JSON.parse(localStorage.getItem(LS_KEYS.LEADS) || '[]');
+    window.__trash = JSON.parse(localStorage.getItem(LS_KEYS.TRASH) || '[]');
+  },
+  saveMaterials(){ localStorage.setItem(LS_KEYS.MATERIALS, JSON.stringify(window.__materials)); },
+  saveTags(){ localStorage.setItem(LS_KEYS.TAGS, JSON.stringify(window.__tags)); },
+  saveCopywriting(){ localStorage.setItem(LS_KEYS.COPYWRITING, JSON.stringify(window.__copywriting)); },
+  saveLeads(){ localStorage.setItem(LS_KEYS.LEADS, JSON.stringify(window.__leads)); },
+  saveTrash(){ localStorage.setItem(LS_KEYS.TRASH, JSON.stringify(window.__trash)); },
+  getSettings() {
+    try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem('settings') || '{}') }; }
+    catch(e) { return { ...DEFAULT_SETTINGS }; }
+  },
+  setSettings(s) { localStorage.setItem('settings', JSON.stringify(s)); },
+  ensureSampleData() {
+    Store.load();
+    if (window.__materials.length === 0 && window.__leads.length === 0) {
+      loadDemoData();
+    }
+  }
+};
+
+/* ============ PART 3: 示例数据 ============ */
+const loadDemoData = () => {
+  const tids = [uid(), uid(), uid(), uid(), uid(), uid()];
+  window.__tags = [
+    { id:tids[0], name:{ zh:'品牌故事', en:'Brand Story' }, color:'#2563EB' },
+    { id:tids[1], name:{ zh:'产品发布', en:'Product Launch' }, color:'#10B981' },
+    { id:tids[2], name:{ zh:'企业文化', en:'Culture' }, color:'#F59E0B' },
+    { id:tids[3], name:{ zh:'客户案例', en:'Case Study' }, color:'#8B5CF6' },
+    { id:tids[4], name:{ zh:'AI', en:'AI' }, color:'#EF4444' },
+    { id:tids[5], name:{ zh:'数据', en:'Data' }, color:'#06B6D4' }
+  ];
+  window.__materials = [
+    { id:uid(), title:{ zh:'TechNova 发布全新 AI 产品 NovaX', en:'TechNova Launches NovaX AI' },
+      content:{ zh:'TechNova 今日正式推出 AI 智能助手 NovaX，帮助企业实现自动化客户服务、内容生成和数据分析。NovaX 支持 20+ 种语言，已与全球 30+ 家企业达成合作。\n\n我们希望 NovaX 能真正帮助企业提升运营效率。',
+        en:'TechNova launched NovaX AI assistant, automating customer service, content generation and data analytics for 30+ enterprise clients.' },
+      tags:[tids[0], tids[1], tids[4]], platform:'all', type:'text', sourceUrl:'https://technova.com/story/novax',
+      createdAt:now(), updatedAt:now() },
+    { id:uid(), title:{ zh:'TechNova 企业文化', en:'TechNova Culture' },
+      content:{ zh:'在 TechNova，我们相信科技改变世界。三大核心：\n1. 创新驱动：鼓励尝试，不怕失败\n2. 客户至上：围绕客户价值\n3. 社会责任：科技不牺牲社会利益',
+        en:'At TechNova: Innovation-Driven, Customer First, Social Responsibility.' },
+      tags:[tids[0], tids[2]], platform:'all', type:'text', sourceUrl:'https://technova.com/about',
+      createdAt:now(), updatedAt:now() },
+    { id:uid(), title:{ zh:'TechNova 2024 客户案例', en:'TechNova 2024 Showcase' },
+      content:{ zh:'"使用 NovaX 后，客服响应速度提升 300%。" — Alpha Bank\n"AI 内容生成让效率提升 5 倍。" — RetailPlus',
+        en:'"Response speed +300%" — Alpha Bank. "Content output x5" — RetailPlus.' },
+      tags:[tids[3], tids[5]], platform:'linkedin', type:'text', sourceUrl:'https://technova.com/cases',
+      createdAt:now(), updatedAt:now() }
+  ];
+  window.__leads = [
+    { id:uid(), name:'Sarah Johnson', handle:'@sarahj_mkt', platform:'linkedin', followers:'12.5K',
+      industry:{ zh:'市场营销', en:'Marketing' }, region:{ zh:'美国', en:'United States' },
+      email:'sarah@example.com', status:'pending', tags:[],
+      notes:{ zh:'关注已久，多次互动', en:'Long-time follower' }, createdAt:now(), frequency:'high' },
+    { id:uid(), name:'Michael Chen', handle:'@mchen_tech', platform:'x', followers:'45.2K',
+      industry:{ zh:'科技创业', en:'Tech Startup' }, region:{ zh:'新加坡', en:'Singapore' },
+      email:'michael@startup.io', status:'contacted', tags:[],
+      notes:{ zh:'科技 KOL，评估合作', en:'Tech KOL, evaluating partnership' }, createdAt:now(), frequency:'high' },
+    { id:uid(), name:'Emma Rodriguez', handle:'@emma_r', platform:'instagram', followers:'3.2K',
+      industry:{ zh:'时尚美妆', en:'Beauty & Fashion' }, region:{ zh:'西班牙', en:'Spain' },
+      email:'emma@example.com', status:'converted', tags:[],
+      notes:{ zh:'已签订合作协议', en:'Signed partnership' }, createdAt:now(), frequency:'medium' }
+  ];
+  Store.saveTags(); Store.saveMaterials(); Store.saveLeads();
+  showToast(t('demoDataLoaded'), 'success');
+};
+
+/* ============ PART 4: 常量 ============ */
+const PLATFORMS = {
+  linkedin: { name:'LinkedIn', color:'#0A66C2', icon:'linkedin' },
+  facebook: { name:'Facebook', color:'#1877F2', icon:'facebook' },
+  instagram: { name:'Instagram', color:'#E4405F', icon:'instagram' },
+  x: { name:'X', color:'#000000', icon:'x' }
+};
+// 素材来源平台：社媒 + 官网 + 外部资料
+const MATERIAL_PLATFORMS = {
+  all: { name:{ zh:'全部', en:'All' }, color:'#64748B', icon:'layers' },
+  linkedin: { name:{ zh:'LinkedIn', en:'LinkedIn' }, color:'#0A66C2', icon:'linkedin' },
+  facebook: { name:{ zh:'Facebook', en:'Facebook' }, color:'#1877F2', icon:'facebook' },
+  instagram: { name:{ zh:'Instagram', en:'Instagram' }, color:'#E4405F', icon:'instagram' },
+  x: { name:{ zh:'X', en:'X' }, color:'#000000', icon:'x' },
+  official_site: { name:{ zh:'官网', en:'Official Site' }, color:'#2563EB', icon:'globe' },
+  external: { name:{ zh:'外部资料', en:'External' }, color:'#7C3AED', icon:'external-link' }
+};
+const SIZE_PRESETS = [
+  { id:'li_feed', platform:'linkedin', name:{ zh:'Feed 帖文', en:'Feed Post' }, w:1200, h:627 },
+  { id:'fb_feed', platform:'facebook', name:{ zh:'Feed 帖文', en:'Feed Post' }, w:1200, h:630 },
+  { id:'ig_square', platform:'instagram', name:{ zh:'方形帖', en:'Square' }, w:1080, h:1080 },
+  { id:'ig_portrait', platform:'instagram', name:{ zh:'竖版帖', en:'Portrait' }, w:1080, h:1350 },
+  { id:'ig_reels', platform:'instagram', name:{ zh:'Reels', en:'Reels' }, w:1080, h:1920 },
+  { id:'ig_story', platform:'instagram', name:{ zh:'Story 封面', en:'Story' }, w:1080, h:1920 },
+  { id:'x_feed', platform:'x', name:{ zh:'Feed 帖文', en:'Feed Post' }, w:1600, h:900 },
+  { id:'cover_h', platform:'universal', name:{ zh:'视频封面（横版）', en:'Video Cover (H)' }, w:1920, h:1080 },
+  { id:'cover_v', platform:'universal', name:{ zh:'视频封面（竖版）', en:'Video Cover (V)' }, w:1080, h:1920 }
+];
+const SIZES = SIZE_PRESETS;
+const AI_MODELS = {
+  deepseek: { name:'DeepSeek', endpoint:'https://api.deepseek.com/v1/chat/completions', model:'deepseek-chat' },
+  doubao: { name:'豆包', endpoint:'https://ark.cn-beijing.volces.com/api/v3/chat/completions', model:'doubao-pro-32k' },
+  qianwen: { name:'通义千问', endpoint:'https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation', model:'qwen-max' },
+  gpt4: { name:'GPT-4o', endpoint:'https://api.openai.com/v1/chat/completions', model:'gpt-4o' }
+};
+
+/* ============ PART 5: 路由与主渲染 ============ */
+const ROUTES = {
+  '#/': { title:'dashboard', icon:'layout-dashboard', render: renderDashboard },
+  '#/materials': { title:'materials', icon:'folder', render: renderMaterials },
+  '#/materials/import': { title:'importWeb', icon:'link', render: renderWebImport },
+  '#/copywriting': { title:'copywriting', icon:'pen-tool', render: renderCopywriting },
+  '#/copywriting/history': { title:'historyTitle', icon:'history', render: renderCopyHistory },
+  '#/image-process': { title:'imageProcess', icon:'image', render: renderImageProcess },
+  '#/leads': { title:'leads', icon:'users', render: renderLeads },
+  '#/leads/report': { title:'monthlyReport', icon:'bar-chart-3', render: renderMonthlyReport },
+  '#/settings': { title:'settings', icon:'settings', render: renderSettings }
+};
+
+function renderLayout() {
+  const hash = window.location.hash || '#/';
+  const route = ROUTES[hash] || ROUTES['#/'];
+  // 如果 route 或 render 不存在，给出明确的错误提示，防止空白页
+  if (!route || typeof route.render !== 'function') {
+    console.error('Route not found or invalid:', hash);
+    showToast('页面路由异常: ' + hash, 'error');
+    window.location.hash = '#/';
+    return;
+  }
+  const items = [
+    { key:'#/', icon:'layout-dashboard', label:t('dashboard') },
+    { key:'#/materials', icon:'folder', label:t('materials') },
+    { key:'#/copywriting', icon:'pen-tool', label:t('copywriting') },
+    { key:'#/image-process', icon:'image', label:t('imageProcess') },
+    { key:'#/leads', icon:'users', label:t('leads') },
+    { key:'#/settings', icon:'settings', label:t('settings') }
+  ];
+  const app = document.getElementById('app-root');
+  app.innerHTML = `
+    <div class="app">
+      <aside class="sidebar" id="sidebar">
+        <div class="sb-logo">
+          <div class="sb-logo-icon"><i data-lucide="send" class="w-5 h-5"></i></div>
+          <div>
+            <div class="sb-logo-text">${t('appName')}</div>
+            <div class="sb-logo-sub">${t('appSub')}</div>
+          </div>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">${t('quickActions')}</div>
+          ${items.map(it => `
+            <button class="nav-item ${hash === it.key ? 'active' : ''}" data-route="${it.key}">
+              <i data-lucide="${it.icon}" class="nav-icon" style="width:18px;height:18px"></i>
+              <span>${it.label}</span>
+            </button>
+          `).join('')}
+      </aside>
+      <div class="main">
+        <div class="topbar">
+          <div>
+            <div class="topbar-title" id="page-title"></div>
+          </div>
+          <div class="topbar-actions" style="display:flex;gap:8px">
+            <button class="btn btn-ghost btn-sm" id="lang-toggle">
+              <i data-lucide="globe" class="w-4 h-4"></i>
+              <span>${window.__lang === 'zh' ? 'EN' : '中'}</span>
+            </button>
+            <button class="btn btn-ghost btn-sm" id="theme-toggle">
+              <i data-lucide="${window.__theme === 'dark' ? 'sun' : 'moon'}" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <div class="content" id="page-content"></div>
+      </div>
+    </div>
+  `;
+  document.getElementById('page-title').textContent = t(route.title);
+  app.querySelectorAll('[data-route]').forEach(btn => {
+    btn.onclick = () => { window.location.hash = btn.dataset.route; window.scrollTo(0,0); };
+  });
+  document.getElementById('lang-toggle').onclick = toggleLang;
+  document.getElementById('theme-toggle').onclick = toggleTheme;
+  if (window.lucide) lucide.createIcons();
+  route.render();
+}
+
+function toggleLang() {
+  window.__lang = window.__lang === 'zh' ? 'en' : 'zh';
+  localStorage.setItem('lang', window.__lang);
+  renderLayout();
+}
+function toggleTheme() {
+  window.__theme = window.__theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('theme', window.__theme);
+  if (window.__theme === 'dark') document.documentElement.setAttribute('data-mode','dark');
+  else document.documentElement.removeAttribute('data-mode');
+  renderLayout();
+}
+
+window.addEventListener('hashchange', () => renderLayout());
+
+/* ============ PART 6: Dashboard ============ */
+function renderDashboard() {
+  const stats = {
+    materials: window.__materials.length,
+    copywriting: window.__copywriting.length,
+    leads: window.__leads.length,
+    newThisMonth: (() => {
+      const ms = new Date(); const ms0 = new Date(ms.getFullYear(), ms.getMonth(), 1);
+      return window.__leads.filter(l => new Date(l.createdAt) >= ms0).length;
+    })()
+  };
+  const recent = [...window.__materials].sort((a,b) => b.createdAt.localeCompare(a.createdAt)).slice(0,5);
+  const content = document.getElementById('page-content');
+  content.innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-icon blue"><i data-lucide="folder" style="width:24px;height:24px"></i></div>
+        <div><div class="stat-value">${stats.materials}</div><div class="stat-label">${t('totalMaterials')}</div></div></div>
+      <div class="stat-card"><div class="stat-icon green"><i data-lucide="pen-tool" style="width:24px;height:24px"></i></div>
+        <div><div class="stat-value">${stats.copywriting}</div><div class="stat-label">${t('totalCopywriting')}</div></div></div>
+      <div class="stat-card"><div class="stat-icon orange"><i data-lucide="users" style="width:24px;height:24px"></i></div>
+        <div><div class="stat-value">${stats.leads}</div><div class="stat-label">${t('totalLeads')}</div></div></div>
+      <div class="stat-card"><div class="stat-icon purple"><i data-lucide="sparkles" style="width:24px;height:24px"></i></div>
+        <div><div class="stat-value">${stats.newThisMonth}</div><div class="stat-label">${t('thisMonth')}</div></div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-header">
+          <div><div class="section-title">${t('recentActivity')}</div></div>
+          <button class="btn btn-outline btn-sm" onclick="window.location.hash='#/materials'">${t('view')}</button>
+        </div>
+        ${recent.length === 0 ? `<div class="empty-state"><div class="empty-state-icon"><i data-lucide="folder-x" style="width:28px;height:28px"></i></div>${t('noData')}</div>` :
+          recent.map(m => `
+            <div style="padding:12px 0;border-bottom:1px solid var(--border);display:flex;gap:12px;align-items:center">
+              <div style="width:36px;height:36px;background:var(--primary-light);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--primary);flex-shrink:0"><i data-lucide="file-text" style="width:18px;height:18px"></i></div>
+              <div style="flex:1;min-width:0">
+                <div style="font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${tr(m.title)}</div>
+                <div style="font-size:11px;color:var(--text-sec)">${fmtDate(m.createdAt)}</div>
+              </div>
+            </div>`).join('')
+        }
+      </div>
+      <div class="card">
+        <div class="section-header">
+          <div><div class="section-title">${t('quickActions')}</div></div>
+        </div>
+        <div class="grid-2" style="gap:12px">
+          <button class="size-card" onclick="window.location.hash='#/materials'">
+            <div class="size-visual" style="aspect-ratio:auto;height:40px"><i data-lucide="folder-plus" style="width:20px;height:20px;color:var(--primary)"></i></div>
+            <div style="font-size:13px;font-weight:500">${t('newMaterial')}</div>
+          </button>
+          <button class="size-card" onclick="window.location.hash='#/materials/import'">
+            <div class="size-visual" style="aspect-ratio:auto;height:40px"><i data-lucide="link" style="width:20px;height:20px;color:var(--primary)"></i></div>
+            <div style="font-size:13px;font-weight:500">${t('importWeb')}</div>
+          </button>
+          <button class="size-card" onclick="window.location.hash='#/copywriting'">
+            <div class="size-visual" style="aspect-ratio:auto;height:40px"><i data-lucide="pen-tool" style="width:20px;height:20px;color:var(--primary)"></i></div>
+            <div style="font-size:13px;font-weight:500">${t('newCopywriting')}</div>
+          </button>
+          <button class="size-card" onclick="window.location.hash='#/leads/report'">
+            <div class="size-visual" style="aspect-ratio:auto;height:40px"><i data-lucide="bar-chart-3" style="width:20px;height:20px;color:var(--primary)"></i></div>
+            <div style="font-size:13px;font-weight:500">${t('monthlyReport')}</div>
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+  if (window.lucide) lucide.createIcons();
+}
+
+/* ============ PART 7: 素材库 ============ */
+let materialsFilter = { tag:'', platform:'all', keyword:'' };
+
+function renderMaterials() {
+  try {
+    const content = document.getElementById('page-content');
+    if (!content) { console.error('page-content element not found'); return; }
+    const tags = window.__tags || [];
+    const materials = window.__materials || [];
+    // 过滤筛选条件
+    const mats = materials.filter(m => {
+      if (!m || !m.id) return false;
+      if (materialsFilter.tag && !(m.tags || []).includes(materialsFilter.tag)) return false;
+      if (materialsFilter.platform !== 'all' && m.platform !== materialsFilter.platform) return false;
+      if (materialsFilter.keyword) {
+        const k = materialsFilter.keyword.toLowerCase();
+        const hay = ((m.title && (m.title.zh || m.title.en)) || '' + ' ' + (m.content && (m.content.zh || m.content.en)) || '').toLowerCase();
+        if (!hay.includes(k)) return false;
+      }
+      return true;
+    });
+    // 生成平台下拉选项
+    const platOptions = Object.keys(MATERIAL_PLATFORMS).map(p =>
+      `<option value="${p}" ${materialsFilter.platform===p?'selected':''}>${tr(MATERIAL_PLATFORMS[p].name)}</option>`
+    ).join('');
+    content.innerHTML = `
+      <div class="section-header">
+        <div><div class="section-title">${t('materials')}</div>
+        <div class="section-desc">${t('totalMaterials')}: ${materials.length}</div></div>
+        <div class="flex gap-2">
+          <button class="btn btn-secondary btn-sm" onclick="renderTagManager()"><i data-lucide="tags" class="w-4 h-4"></i>${t('tagManagement')}</button>
+          <button class="btn btn-secondary btn-sm" onclick="window.location.hash='#/materials/import'"><i data-lucide="link" class="w-4 h-4"></i>${t('importWeb')}</button>
+          <button class="btn btn-primary btn-sm" onclick="openMaterialEditor()"><i data-lucide="plus" class="w-4 h-4"></i>${t('newMaterial')}</button>
+        </div>
+      </div>
+      <div class="filter-bar">
+        <input class="input" style="max-width:320px" placeholder="${t('searchPlaceholder')}" id="f-keyword" value="${materialsFilter.keyword}">
+        <select class="select" id="f-platform">${platOptions}</select>
+        <div class="flex gap-2 wrap" id="f-tags">
+          <button class="chip ${materialsFilter.tag===''?'active':''}" data-tag="">${t('all')} ${t('tags')}</button>
+          ${tags.map(tag => `<button class="chip ${materialsFilter.tag===tag.id?'active':''}" data-tag="${tag.id}">${tr(tag.name)}</button>`).join('')}
+        </div>
+      </div>
+      ${mats.length === 0 ? `
+        <div class="card"><div class="empty-state">
+          <div class="empty-state-icon"><i data-lucide="folder-x" style="width:32px;height:32px"></i></div>
+          <div style="font-weight:500;margin-bottom:8px">${t('noMaterialsYet')}</div>
+          <div style="font-size:13px">${t('noMaterialsDesc')}</div>
+        </div></div>` :
+        `<div class="materials-grid">${mats.map(materialCard).join('')}</div>`}
+    `;
+    const kw = document.getElementById('f-keyword');
+    if (kw) kw.oninput = e => { materialsFilter.keyword = e.target.value; renderMaterials(); };
+    const platSelect = document.getElementById('f-platform');
+    if (platSelect) platSelect.onchange = e => { materialsFilter.platform = e.target.value; renderMaterials(); };
+    const tagContainer = document.getElementById('f-tags');
+    if (tagContainer) {
+      tagContainer.querySelectorAll('[data-tag]').forEach(b => {
+        b.onclick = () => { materialsFilter.tag = b.dataset.tag; renderMaterials(); };
+      });
+    }
+    if (window.lucide) lucide.createIcons();
+  } catch (err) {
+    console.error('renderMaterials error:', err);
+    const content = document.getElementById('page-content');
+    if (content) content.innerHTML = `<div class="card"><div class="empty-state"><div style="color:#EF4444">素材库渲染失败: ${esc(err.message)}</div><div style="font-size:12px;margin-top:8px">请刷新页面或清除浏览器缓存后重试</div></div></div>`;
+  }
+}
+
+function materialCard(m) {
+  const tagNames = m.tags.map(tid => { const tag = window.__tags.find(x => x.id === tid); return tag ? tr(tag.name) : ''; }).filter(Boolean);
+  const p = MATERIAL_PLATFORMS[m.platform] || MATERIAL_PLATFORMS.all;
+
+  // 图片素材的真实数据可能存储在 thumbnail 字段或 content 字段
+  const imageSrc = getMaterialImageSrc(m);
+
+  const thumbHtml = imageSrc
+    ? `<img src="${esc(imageSrc)}" loading="lazy" decoding="async" alt="${esc(tr(m.title))}" style="width:100%;height:100%;object-fit:cover" onerror="this.onerror=null;this.outerHTML='<i data-lucide=\\'image\\' style=\\'width:48px;height:48px;color:#CBD5E1\\'></i>'">`
+    : `<i data-lucide="${m.type === 'image' ? 'image' : 'file-text'}" style="width:48px;height:48px;color:#2563EB"></i>`;
+
+  return `
+    <div class="material-card" onclick="viewMaterial('${m.id}')">
+      <div class="material-thumb">${thumbHtml}</div>
+      <div class="material-title">${tr(m.title)}</div>
+      <div class="material-excerpt">${m.type === 'image' ? '[图片]' : tr(m.content).slice(0, 120)}</div>
+      <div class="material-meta">
+        <span class="tag" style="background:${p.color}20;color:${p.color}">${tr(p.name)}</span>
+        ${tagNames.map(n => `<span class="tag tag-gray">${n}</span>`).join('')}
+        <span style="font-size:11px;color:var(--text-muted)">${fmtDate(m.createdAt)}</span>
+      </div>
+    </div>`;
+}
+
+// 获取图片素材可用的预览地址：优先 thumbnail，其次 content 字符串
+function getMaterialImageSrc(m) {
+  if (m.type !== 'image') return '';
+  if (m.thumbnail && typeof m.thumbnail === 'string' && (m.thumbnail.startsWith('data:') || m.thumbnail.startsWith('http'))) {
+    return m.thumbnail;
+  }
+  if (m.content && typeof m.content === 'string' && (m.content.startsWith('data:') || m.content.startsWith('http'))) {
+    return m.content;
+  }
+  return '';
+}
+
+function viewMaterial(id) {
+  const m = window.__materials.find(x => x.id === id);
+  if (!m) return;
+  const tagNames = m.tags.map(tid => { const tag = window.__tags.find(x => x.id === tid); return tag ? tr(tag.name) : ''; }).filter(Boolean);
+  const p = MATERIAL_PLATFORMS[m.platform] || MATERIAL_PLATFORMS.all;
+  // 获取图片素材可用的预览地址
+  const imageSrc = getMaterialImageSrc(m);
+
+  let bodyHtml = '';
+  if (imageSrc) {
+    bodyHtml = `
+      <div class="mb-3 flex gap-2 wrap">
+        <span class="tag" style="background:${p.color}20;color:${p.color}">${tr(p.name)}</span>
+        ${tagNames.map(n => `<span class="tag tag-gray">${n}</span>`).join('')}
+      </div>
+      <div style="font-size:12px;color:var(--text-sec);margin-bottom:12px">
+        ${t('createdAt')}: ${fmtDate(m.createdAt)} ${m.sourceUrl ? ' · ' + m.sourceUrl : ''}
+      </div>
+      <div style="text-align:center;margin-bottom:16px">
+        <img src="${esc(imageSrc)}" alt="${esc(tr(m.title))}" style="max-width:100%;max-height:400px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.1)" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+        <div style="display:none;color:var(--text-muted);padding:40px;background:var(--bg-hover);border-radius:8px">图片加载失败</div>
+      </div>
+    `;
+  } else {
+    bodyHtml = `
+      <div class="mb-3 flex gap-2 wrap">
+        <span class="tag" style="background:${p.color}20;color:${p.color}">${tr(p.name)}</span>
+        ${tagNames.map(n => `<span class="tag tag-gray">${n}</span>`).join('')}
+      </div>
+      <div style="font-size:12px;color:var(--text-sec);margin-bottom:12px">
+        ${t('createdAt')}: ${fmtDate(m.createdAt)} ${m.sourceUrl ? ' · ' + m.sourceUrl : ''}
+      </div>
+      <div class="markdown-body">
+        ${marked.parse(esc(tr(m.content)).replace(/\n/g, '\n\n'))}
+      </div>
+    `;
+  }
+  
+  showModal({
+    title: tr(m.title),
+    body: bodyHtml,
+    footer: [
+      { label: t('del'), class:'btn-danger', action: () => deleteMaterial(id), close: false },
+      { label: t('edit'), class:'btn-ghost', action: () => { closeModal(); setTimeout(() => openMaterialEditor(m), 10); }, close: false },
+      { label: t('copy'), class:'btn-primary', action: () => {
+        if (m.type === 'image') {
+          showToast(t('imageCopyHint'), 'info');
+        } else {
+          navigator.clipboard.writeText(tr(m.content));
+          showToast(t('copied'), 'success');
+        }
+      }, close: false}
+    ]
+  });
+}
+
+function deleteMaterial(id) {
+  confirmModal({
+    title: t('deleteConfirm'), content: t('deleteConfirmMsg'),
+    danger: true,
+    onConfirm: () => {
+      const m = window.__materials.find(x => x.id === id);
+      if (m) { window.__trash.push({ type:'material', data:m, deletedAt:now() }); Store.saveTrash(); }
+      window.__materials = window.__materials.filter(x => x.id !== id);
+      Store.saveMaterials();
+      showToast(t('materialDeleted'), 'success');
+      closeModal();
+      renderMaterials();
+    }
+  });
+}
+
+function openMaterialEditor(m) {
+  m = m || { id:null, title:{ zh:'', en:'' }, content:{ zh:'', en:'' }, tags:[], platform:'official_site', sourceUrl:'' };
+  const isNew = !m.id;
+  const allTags = window.__tags;
+  // 兼容 content 字段不是字符串的旧数据
+  const contentStr = (m.content && typeof m.content === 'string') ? m.content : '';
+  // 图片素材优先使用 thumbnail 字段
+  const imageSrc = getMaterialImageSrc(m);
+  showModal({
+    title: isNew ? t('newMaterial') : t('edit'),
+    body: `
+      <div class="form-group"><label class="label">${t('inputTitle')} (中/EN)</label>
+        <input class="input" id="e-title-zh" placeholder="中文标题" value="${esc(tr(m.title))}"></div>
+      <div class="form-group"><label class="label">${t('inputContent')} (中/EN)</label>
+        <textarea class="textarea" id="e-content" placeholder="${t('inputContent')}" rows="6">${esc(tr(m.content))}</textarea>
+        ${imageSrc ? `
+        <div style="margin-top:12px;padding:12px;background:var(--bg);border-radius:8px;text-align:center">
+          <img id="e-image-preview" src="${esc(imageSrc)}" alt="${esc(tr(m.title))}" style="max-width:100%;max-height:200px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,0.1)" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+          <div style="display:none;color:var(--text-muted);padding:20px">图片预览失败</div>
+        </div>` : ''}
+      </div>
+      <div class="form-group"><label class="label">${t('sourceUrl')}</label>
+        <input class="input" id="e-source" placeholder="${t('urlPlaceholder')}" value="${esc(m.sourceUrl || '')}"></div>
+      <div class="form-group"><label class="label">${t('platform')}</label>
+        <select class="select" id="e-platform">
+          ${Object.keys(MATERIAL_PLATFORMS).filter(k => k !== 'all').map(p =>
+            `<option value="${p}" ${m.platform===p?'selected':''}>${tr(MATERIAL_PLATFORMS[p].name)}</option>`
+          ).join('')}
+        </select></div>
+      <div class="form-group"><label class="label">${t('tags')}</label>
+        <div class="flex gap-2 wrap" id="e-tags">
+          ${allTags.map(tag => `<button type="button" class="chip ${m.tags.includes(tag.id)?'active':''}" data-tag="${tag.id}">${tr(tag.name)}</button>`).join('')}
+        </div></div>
+    `,
+    footer: [
+      { label: t('cancel'), class:'btn-ghost' },
+      { label: t('save'), class:'btn-primary', action: () => {
+        const title = document.getElementById('e-title-zh').value.trim();
+        const content = document.getElementById('e-content').value.trim();
+        const sourceUrl = document.getElementById('e-source').value.trim();
+        const platform = document.getElementById('e-platform').value;
+        const tags = Array.from(document.querySelectorAll('#e-tags .chip.active')).map(b => b.dataset.tag);
+        if (!title) { showToast(t('inputTitle'), 'error'); return; }
+        if (!content) { showToast(t('inputContent'), 'error'); return; }
+        if (isNew) {
+          const nm = { id:uid(), title:{ zh:title, en:title }, content:{ zh:content, en:content }, tags, platform, type:'text', sourceUrl, createdAt:now(), updatedAt:now() };
+          window.__materials.push(nm);
+        } else {
+          m.title = { zh:title, en:title };
+          m.content = { zh:content, en:content };
+          m.tags = tags; m.platform = platform; m.sourceUrl = sourceUrl; m.updatedAt = now();
+        }
+        Store.saveMaterials();
+        showToast(t('settingsSaved'), 'success');
+        closeModal();
+        renderMaterials();
+      }}
+    ]
+  });
+  const toggleTag = btn => { btn.classList.toggle('active'); };
+  document.querySelectorAll('#e-tags .chip').forEach(b => b.onclick = () => toggleTag(b));
+}
+
+function renderTagManager() {
+  showModal({
+    title: t('tagManagement'),
+    body: `
+      <div class="flex gap-2 mb-4">
+        <input class="input" id="new-tag-name" placeholder="${t('tagName')}" style="max-width:200px">
+        <input class="input" id="new-tag-color" type="color" value="#2563EB" style="width:40px;padding:2px">
+        <button class="btn btn-primary btn-sm" id="add-tag-btn">${t('addTag')}</button>
+      </div>
+      <div class="flex gap-2 wrap" id="tag-list">
+        ${window.__tags.map(tag => `
+          <div class="chip active" style="background:${tag.color};color:#fff;border-color:${tag.color}">
+            <span class="tag-text">${tr(tag.name)}</span>
+            <button class="tag-del" data-del="${tag.id}" style="background:transparent;border:none;color:#fff;padding:0;margin-left:4px;cursor:pointer;display:flex;align-items:center">
+              <i data-lucide="x" style="width:12px;height:12px"></i>
+            </button>
+          </div>`).join('')}
+      </div>
+    `,
+    footer: [{ label: t('cancel'), class:'btn-ghost' }]
+  });
+  document.getElementById('add-tag-btn').onclick = () => {
+    const name = document.getElementById('new-tag-name').value.trim();
+    const color = document.getElementById('new-tag-color').value;
+    if (!name) return;
+    const newTag = { id:uid(), name:{ zh:name, en:name }, color };
+    window.__tags.push(newTag);
+    Store.saveTags();
+    renderTagManager();
+  };
+  const tagList = document.getElementById('tag-list');
+  if (tagList) {
+    tagList.querySelectorAll('.tag-del').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const delId = btn.dataset.del;
+        confirmModal({
+          title: t('deleteConfirm'),
+          content: t('deleteTagConfirmMsg'),
+          danger: true,
+          onConfirm: () => {
+            window.__tags = window.__tags.filter(x => x.id !== delId);
+            Store.saveTags();
+            // 同步清理素材中的标签引用
+            window.__materials.forEach(m => {
+              if (m.tags && m.tags.includes(delId)) {
+                m.tags = m.tags.filter(tid => tid !== delId);
+              }
+            });
+            Store.saveMaterials();
+            showToast(t('tagDeleted'), 'success');
+            renderTagManager();
+            renderMaterials();
+          }
+        });
+      });
+    });
+  }
+  if (window.lucide) lucide.createIcons();
+}
+
+/* ============ PART 8: 网页导入助手 ============ */
+const WEB_IMPORT_DRAFT_KEY = 'web_import_draft';
+function loadWebImportDraft() {
+  try { return JSON.parse(localStorage.getItem(WEB_IMPORT_DRAFT_KEY) || '{}'); }
+  catch(e) { return {}; }
+}
+function saveWebImportDraft(draft) { localStorage.setItem(WEB_IMPORT_DRAFT_KEY, JSON.stringify(draft)); }
+
+function basicCleanHtml(raw) {
+  let cleaned = raw;
+  cleaned = cleaned.replace(/<script[\s\S]*?<\/script>/gi, '');
+  cleaned = cleaned.replace(/<style[\s\S]*?<\/style>/gi, '');
+  cleaned = cleaned.replace(/<(header|footer|nav|aside|sidebar|menu)[\s\S]*?<\/\1>/gi, '');
+  cleaned = cleaned.replace(/<[^>]+>/g, '\n');
+  cleaned = cleaned.replace(/&nbsp;/gi, ' ');
+  cleaned = cleaned.replace(/&[a-z]+;/gi, '');
+  cleaned = cleaned.replace(/(广告|赞助|Sponsored|Copyright|版权所有|Privacy Policy|Terms of Service|Cookie Policy|All rights reserved|联系我们|关于我们)[\s\S]{0,80}/gi, '');
+  cleaned = cleaned.replace(/\n{3,}/g, '\n\n');
+  return cleaned.trim();
+}
+
+// 使用 CORS 代理抓取网页 HTML，优先使用用户配置的私有代理，失败后再回退公共代理
+async function fetchUrlHtml(url) {
+  const settings = Store.getSettings();
+  const proxies = [];
+  // 如果用户在设置中心配置了私有代理地址，优先使用
+  if (settings.proxyUrl) {
+    proxies.push(settings.proxyUrl.endsWith('=') ? settings.proxyUrl : settings.proxyUrl + encodeURIComponent(url));
+  }
+  // 内置公共代理 fallback
+  proxies.push(
+    'https://corsproxy.io/?' + encodeURIComponent(url),
+    'https://api.allorigins.win/raw?url=' + encodeURIComponent(url),
+    'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url)
+  );
+  let lastErr = null;
+  for (const proxyUrl of proxies) {
+    try {
+      const response = await fetch(proxyUrl, { method: 'GET', cache: 'no-store' });
+      if (!response.ok) throw new Error('代理返回 ' + response.status);
+      const html = await response.text();
+      if (html && html.length > 50) return html;
+    } catch (e) {
+      lastErr = e;
+      console.warn('代理抓取失败:', proxyUrl, e.message);
+    }
+  }
+  throw new Error(lastErr ? lastErr.message : '所有代理均无法访问该 URL');
+}
+
+// 从 HTML 中提取文章正文（基于密度算法，简化版）
+function extractArticleFromHtml(html, url) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, 'text/html');
+  
+  // 移除无用标签
+  ['script', 'style', 'header', 'footer', 'nav', 'aside', 'iframe', 'noscript', 'svg'].forEach(tag => {
+    doc.querySelectorAll(tag).forEach(el => el.remove());
+  });
+  
+  // 获取标题
+  let title = '';
+  const titleEl = doc.querySelector('meta[property="og:title"]') || 
+                  doc.querySelector('meta[name="title"]') ||
+                  doc.querySelector('h1') || 
+                  doc.querySelector('title');
+  if (titleEl) {
+    title = titleEl.getAttribute('content') || titleEl.textContent.trim();
+  }
+  
+  // 尝试查找 meta description
+  const metaDesc = doc.querySelector('meta[name="description"]') || 
+                   doc.querySelector('meta[property="og:description"]');
+  let description = metaDesc ? metaDesc.getAttribute('content') : '';
+  
+  // 尝试找到文章主体容器
+  let articleBody = '';
+  const articleSelectors = [
+    'article',
+    '[class*="article"]',
+    '[class*="content"]',
+    '[class*="post"]',
+    '[class*="story"]',
+    '[class*="entry"]',
+    '#content',
+    '.main-content',
+    'main'
+  ];
+  
+  for (const selector of articleSelectors) {
+    const el = doc.querySelector(selector);
+    if (el && el.textContent.length > 100) {
+      articleBody = el.innerHTML;
+      break;
+    }
+  }
+  
+  // 如果没找到，取 body
+  if (!articleBody) {
+    articleBody = doc.body ? doc.body.innerHTML : doc.documentElement.innerHTML;
+  }
+  
+  // 清洗 HTML
+  const tempDiv = document.createElement('div');
+  tempDiv.innerHTML = articleBody;
+  // 移除所有标签，保留文本
+  const text = tempDiv.innerText || tempDiv.textContent;
+  
+  // 合并段落
+  let cleanedText = text.replace(/\n{3,}/g, '\n\n');
+  cleanedText = cleanedText.replace(/[ \t]+/g, ' ');
+  
+  // 组装结果
+  let finalText = '';
+  if (title) finalText += title + '\n\n';
+  if (description && !cleanedText.includes(description)) {
+    finalText += description + '\n\n';
+  }
+  finalText += cleanedText.trim();
+  
+  return {
+    title: title || '从 URL 抓取的内容',
+    body: finalText
+  };
+}
+
+function renderWebImport() {
+  const content = document.getElementById('page-content');
+  const draft = loadWebImportDraft();
+  const settings = Store.getSettings();
+  const hasKey = !!settings.apiKey;
+  content.innerHTML = `
+    <div class="section-header">
+      <div><div class="section-title">${t('importWeb')}</div>
+      <div class="section-desc">${t('importWebDesc')}</div></div>
+      <button class="btn btn-ghost btn-sm" onclick="window.location.hash='#/materials'">← ${t('materials')}</button>
+    </div>
+    <div class="card mb-4">
+      <div class="form-group">
+        <label class="label">${t('urlInput')}</label>
+        <div class="flex gap-2" style="flex-wrap:wrap">
+          <input class="input" id="w-url" placeholder="${t('urlPlaceholder')}" value="${esc(draft.url || '')}" style="flex:1;min-width:250px">
+          <button class="btn btn-primary" id="w-fetch"><i data-lucide="download" class="w-4 h-4"></i>${t('fetchUrlBtn')}</button>
+        </div>
+        <div id="w-fetch-status" style="font-size:12px;margin-top:4px;color:var(--text-muted)"></div>
+      </div>
+      <div class="form-group">
+        <label class="label">${t('contentInput')}</label>
+        <textarea class="textarea" id="w-content" placeholder="${t('contentPlaceholder')}" rows="10">${esc(draft.raw || '')}</textarea>
+      </div>
+      <div class="form-group">
+        <label class="label">${t('sourceType')}</label>
+        <select class="select" id="w-platform">
+          ${Object.keys(MATERIAL_PLATFORMS).filter(k => k !== 'all').map(p =>
+            `<option value="${p}" ${(draft.platform||'official_site')===p?'selected':''}>${tr(MATERIAL_PLATFORMS[p].name)}</option>`
+          ).join('')}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="flex items-center gap-2" style="cursor:pointer">
+          <input type="checkbox" id="w-ai" ${draft.useAi && hasKey ? 'checked' : ''} ${hasKey ? '' : 'disabled'}>
+          <span>${t('useAiExtract')}</span>
+        </label>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px">${hasKey ? t('aiExtractHint') : t('aiExtractNoKey')}</div>
+      </div>
+      <div class="flex gap-2" style="flex-wrap:wrap">
+        <button class="btn btn-primary" id="w-clean"><i data-lucide="sparkles" class="w-4 h-4"></i>${t('cleanContent')}</button>
+        <button class="btn btn-secondary" id="w-save" disabled><i data-lucide="save" class="w-4 h-4"></i>${t('save')}</button>
+      </div>
+    </div>
+    <div class="card" id="w-preview" style="display:none">
+      <div class="section-title" style="margin-bottom:12px">${t('preview')}</div>
+      <div id="w-preview-body" class="markdown-body"></div>
+    </div>
+  `;
+
+  const state = {
+    url: draft.url || '',
+    raw: draft.raw || '',
+    platform: draft.platform || 'official_site',
+    useAi: draft.useAi || false,
+    title: draft.title || '',
+    body: draft.body || ''
+  };
+
+  const urlEl = document.getElementById('w-url');
+  const rawEl = document.getElementById('w-content');
+  const platEl = document.getElementById('w-platform');
+  const aiEl = document.getElementById('w-ai');
+  const fetchBtn = document.getElementById('w-fetch');
+  const fetchStatus = document.getElementById('w-fetch-status');
+
+  urlEl.oninput = e => { state.url = e.target.value; saveWebImportDraft(state); };
+  rawEl.oninput = e => { state.raw = e.target.value; saveWebImportDraft(state); updateSaveButton(); };
+  platEl.onchange = e => { state.platform = e.target.value; saveWebImportDraft(state); };
+  aiEl.onchange = e => { state.useAi = e.target.checked; saveWebImportDraft(state); };
+
+  const fetchUrl = async () => {
+    const url = urlEl.value.trim();
+    if (!url) { showToast(t('inputUrl'), 'error'); return; }
+    if (!/^https?:\/\//i.test(url)) { showToast(t('invalidUrl'), 'error'); return; }
+
+    fetchBtn.disabled = true;
+    fetchBtn.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin"></i>' + t('fetching');
+    fetchStatus.innerHTML = '<span style="color:var(--text-muted)">' + t('fetchingStatus') + '</span>';
+
+    try {
+      const html = await fetchUrlHtml(url);
+      const result = extractArticleFromHtml(html, url);
+
+      // 填入文本框并清洗
+      rawEl.value = result.body;
+      state.raw = result.body;
+      state.title = result.title;
+      state.body = result.body;
+      saveWebImportDraft(state);
+      showPreview();
+      updateSaveButton();
+      fetchStatus.innerHTML = `<span style="color:#10B981">✓ ${t('fetchSuccess')}</span>`;
+      showToast(t('fetchSuccess'), 'success');
+    } catch (err) {
+      console.error('Fetch failed:', err);
+      const errMsg = err && err.message ? err.message : String(err);
+      fetchStatus.innerHTML = `<span style="color:#EF4444">${t('fetchFailed')}: ${esc(errMsg)}</span>`;
+      showToast(t('fetchFailed'), 'error');
+    } finally {
+      fetchBtn.disabled = false;
+      fetchBtn.innerHTML = '<i data-lucide="download" class="w-4 h-4"></i>' + t('fetchUrlBtn');
+      if (window.lucide) lucide.createIcons();
+    }
+  };
+  fetchBtn.onclick = fetchUrl;
+
+  const showPreview = () => {
+    document.getElementById('w-preview').style.display = '';
+    document.getElementById('w-preview-body').innerHTML =
+      `<div style="font-weight:600;margin-bottom:8px">${esc(state.title || t('untitled'))}</div>` +
+      `<div style="white-space:pre-wrap">${esc(state.body).slice(0, 2000)}</div>`;
+  };
+  const updateSaveButton = () => {
+    document.getElementById('w-save').disabled = !(state.body || rawEl.value.trim());
+  };
+
+  const clean = async () => {
+    const raw = rawEl.value.trim();
+    if (!raw) { showToast(t('inputContent'), 'error'); return; }
+    // 先基础清洗
+    let cleaned = basicCleanHtml(raw);
+    if (state.useAi && hasKey) {
+      // AI 深度提取：把正文发给模型，要求提炼完整文章主体
+      cleaned = await aiExtractArticle(cleaned, state.url);
+    }
+    // 提取标题和正文
+    const lines = cleaned.split(/\n+/).filter(l => l.trim().length > 5);
+    state.title = lines[0] ? lines[0].trim().slice(0, 100) : '';
+    state.body = lines.slice(1).join('\n\n').trim();
+    if (!state.body) state.body = cleaned;
+    saveWebImportDraft(state);
+    showPreview();
+    updateSaveButton();
+    showToast(t('cleanSuccess'), 'success');
+  };
+
+  const save = () => {
+    const raw = rawEl.value.trim();
+    if (!state.body && !raw) return;
+    // 若未清洗，先做一次基础清洗
+    let cleaned = state.body;
+    let title = state.title;
+    if (!cleaned) {
+      cleaned = basicCleanHtml(raw);
+      const lines = cleaned.split(/\n+/).filter(l => l.trim().length > 5);
+      title = lines[0] ? lines[0].trim().slice(0, 100) : '';
+      cleaned = lines.slice(1).join('\n\n').trim() || cleaned;
+    }
+    const finalTitle = state.title || title || t('untitled');
+    const finalBody = state.body || cleaned;
+    const nm = {
+      id:uid(),
+      title:{ zh: finalTitle, en: finalTitle },
+      content:{ zh: finalBody, en: finalBody },
+      tags:[], platform: state.platform, type:'text', sourceUrl: state.url,
+      createdAt:now(), updatedAt:now()
+    };
+    window.__materials.push(nm);
+    Store.saveMaterials();
+    showToast(t('settingsSaved'), 'success');
+    localStorage.removeItem(WEB_IMPORT_DRAFT_KEY);
+    window.location.hash = '#/materials';
+  };
+
+  document.getElementById('w-clean').onclick = clean;
+  document.getElementById('w-save').onclick = save;
+  if (state.body) showPreview();
+  updateSaveButton();
+  if (window.lucide) lucide.createIcons();
+}
+
+async function aiExtractArticle(rawText, url) {
+  const settings = Store.getSettings();
+  const modelInfo = AI_MODELS[settings.model] || AI_MODELS.deepseek;
+  const systemPrompt = `You are a content extraction assistant. Given raw HTML-converted text from a web page, extract the main article body only. Remove navigation, ads, footer, copyright, and unrelated links. Return the result in plain text, preserving paragraph breaks. If the text is in Chinese, keep Chinese. If English, keep English.`;
+  const userPrompt = `URL: ${url || 'unknown'}\n\nRaw text:\n${rawText.slice(0, 6000)}\n\nExtract the main article content and return only the cleaned article body.`;
+  try {
+    const response = await fetch(modelInfo.endpoint, {
+      method:'POST',
+      headers: { 'Content-Type':'application/json', 'Authorization':'Bearer ' + settings.apiKey },
+      body: JSON.stringify({ model:modelInfo.model, messages:[{role:'system', content:systemPrompt},{role:'user', content:userPrompt}], temperature:0.3 })
+    });
+    if (!response.ok) throw new Error('API ' + response.status);
+    const data = await response.json();
+    return (data.choices && data.choices[0].message.content) || rawText;
+  } catch(e) {
+    showToast(t('aiExtractFailed') + ': ' + e.message, 'error');
+    return rawText;
+  }
+}
+
+/* ============ PART 9: AI 文案生成 ============ */
+const COPYWRITING_TEMPLATES = [
+  { id:'product', name:{ zh:'产品发布', en:'Product Launch' }, fields:[{k:'productName',label:{zh:'产品名称',en:'Product Name'}},{k:'keyFeature',label:{zh:'核心卖点',en:'Key Feature'}},{k:'cta',label:{zh:'行动号召',en:'CTA'}}] },
+  { id:'brand_story', name:{ zh:'品牌故事', en:'Brand Story' }, fields:[{k:'brandName',label:{zh:'品牌名',en:'Brand Name'}},{k:'mission',label:{zh:'使命愿景',en:'Mission'}},{k:'audience',label:{zh:'目标受众',en:'Audience'}}] },
+  { id:'howto', name:{ zh:'教程指南', en:'Tutorial / How-to' }, fields:[{k:'topic',label:{zh:'主题',en:'Topic'}},{k:'duration',label:{zh:'时长',en:'Duration'}},{k:'result',label:{zh:'预期效果',en:'Expected Result'}}] },
+  { id:'poll', name:{ zh:'互动投票', en:'Engagement Poll' }, fields:[{k:'topic',label:{zh:'话题',en:'Topic'}},{k:'optionA',label:{zh:'选项A',en:'Option A'}},{k:'optionB',label:{zh:'选项B',en:'Option B'}}] },
+  { id:'promo', name:{ zh:'活动促销', en:'Promotion' }, fields:[{k:'event',label:{zh:'活动名称',en:'Event'}},{k:'discount',label:{zh:'折扣',en:'Discount'}},{k:'deadline',label:{zh:'截止时间',en:'Deadline'}}] },
+  { id:'job', name:{ zh:'招聘启事', en:'Job Posting' }, fields:[{k:'role',label:{zh:'职位',en:'Role'}},{k:'req',label:{zh:'任职要求',en:'Requirements'}},{k:'perk',label:{zh:'福利待遇',en:'Perks'}}] }
+];
+
+const PLATFORM_RULES = {
+  linkedin: { max:3000, hashtag:3, style:'professional', cta:true },
+  facebook: { max:2000, hashtag:5, style:'friendly', cta:true },
+  instagram: { max:2200, hashtag:15, style:'visual', cta:true },
+  x: { max:280, hashtag:3, style:'concise', cta:false }
+};
+
+const CW_DRAFT_KEY = 'cw_draft_v2';
+
+function loadCwDraft() {
+  try { return JSON.parse(localStorage.getItem(CW_DRAFT_KEY) || '{}'); }
+  catch(e) { return {}; }
+}
+function saveCwDraft(draft) { localStorage.setItem(CW_DRAFT_KEY, JSON.stringify(draft)); }
+
+function renderCopywriting() {
+  const content = document.getElementById('page-content');
+  const draft = loadCwDraft();
+  const templates = COPYWRITING_TEMPLATES;
+  const mode = draft.mode || 'template'; // 'template' | 'remix'
+  content.innerHTML = `
+    <div class="section-header">
+      <div><div class="section-title">${t('copywriting')}</div>
+      <div class="section-desc">${t('copywritingDesc')}</div></div>
+      <button class="btn btn-ghost btn-sm" onclick="window.location.hash='#/copywriting/history'"><i data-lucide="history" class="w-4 h-4"></i>${t('historyTitle')}</button>
+    </div>
+
+    <!-- 创作模式切换 -->
+    <div class="card" style="margin-bottom:16px;padding:12px 20px">
+      <div class="flex gap-2" style="flex-wrap:wrap">
+        <button class="btn ${mode==='template'?'btn-primary':'btn-outline'}" data-mode="template"><i data-lucide="layout-template" class="w-4 h-4"></i>${t('templateMode')}</button>
+        <button class="btn ${mode==='remix'?'btn-primary':'btn-outline'}" data-mode="remix"><i data-lucide="blend" class="w-4 h-4"></i>${t('remixMode')}</button>
+      </div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:8px">${mode==='remix'?t('remixHint'):t('templateHint')}</div>
+    </div>
+
+    ${mode==='template' ? renderTemplatePanel(templates) : renderRemixPanel(draft)}
+
+    <!-- 平台选择 -->
+    <div class="card" style="margin-top:16px">
+      <div class="section-title" style="margin-bottom:12px">${t('platform')}</div>
+      <div class="flex gap-2" style="flex-wrap:wrap" id="plat-bar">
+        ${Object.keys(PLATFORMS).map(p => `
+          <button class="btn ${(draft.platform||'linkedin')===p?'btn-primary':'btn-outline'}" data-plat="${p}">
+            <i data-lucide="${PLATFORMS[p].icon}" class="w-4 h-4"></i>
+            <span>${PLATFORMS[p].name}</span>
+          </button>`).join('')}
+      </div>
+    </div>
+
+    <!-- 输出区 -->
+    <div class="card" style="margin-top:16px">
+      <div class="form-group">
+        <label class="label">${t('output')} <span class="muted">${t('outputDesc')}</span></label>
+        <textarea class="textarea" id="cw-output" rows="10" placeholder="${t('outputPlaceholder')}">${draft.output || ''}</textarea>
+      </div>
+      <div class="flex gap-2" style="flex-wrap:wrap">
+        <button class="btn btn-primary" id="cw-gen"><i data-lucide="sparkles" class="w-4 h-4"></i>${t('generate')}</button>
+        <button class="btn btn-secondary" id="cw-save"><i data-lucide="save" class="w-4 h-4"></i>${t('save')}</button>
+        <button class="btn btn-ghost" id="cw-copy"><i data-lucide="copy" class="w-4 h-4"></i>${t('copy')}</button>
+      </div>
+    </div>
+  `;
+
+  const state = {
+    mode,
+    template: draft.template || 'product',
+    platform: draft.platform || 'linkedin',
+    inputs: draft.inputs || {},
+    output: draft.output || '',
+    remixMaterials: draft.remixMaterials || [],
+    remixPosts: draft.remixPosts || '',
+    remixBrief: draft.remixBrief || ''
+  };
+
+  // 模式切换
+  document.querySelectorAll('[data-mode]').forEach(b => {
+    b.onclick = () => { state.mode = b.dataset.mode; saveCwDraft(state); renderCopywriting(); };
+  });
+  // 平台切换
+  const updatePlat = p => {
+    state.platform = p;
+    document.querySelectorAll('[data-plat]').forEach(x => {
+      x.classList.toggle('btn-primary', x.dataset.plat === p);
+      x.classList.toggle('btn-outline', x.dataset.plat !== p);
+    });
+    saveCwDraft(state);
+  };
+  document.querySelectorAll('[data-plat]').forEach(b => {
+    b.onclick = () => updatePlat(b.dataset.plat);
+  });
+
+  // 模板模式事件绑定
+  if (mode === 'template') {
+    const renderFields = () => {
+      const tpl = state.template === 'custom' ? null : COPYWRITING_TEMPLATES.find(x => x.id === state.template);
+      const box = document.getElementById('tpl-fields');
+      if (state.template === 'custom') {
+        document.getElementById('tpl-title').textContent = t('custom');
+        box.innerHTML = `
+          <div class="form-group"><label class="label">${t('prompt')}</label>
+            <textarea class="textarea" data-field="prompt" rows="6" placeholder="${t('promptPlaceholder')}">${state.inputs.prompt || ''}</textarea></div>`;
+      } else {
+        document.getElementById('tpl-title').textContent = tr(tpl.name);
+        box.innerHTML = `
+          <div class="grid-3" style="gap:12px">
+            ${tpl.fields.map(f => `
+              <div class="form-group" style="margin-bottom:0">
+                <label class="label">${tr(f.label)}</label>
+                <textarea class="textarea" data-field="${f.k}" rows="3" placeholder="${tr(f.label)}...">${state.inputs[f.k] || ''}</textarea>
+              </div>`).join('')}
+          </div>`;
+      }
+      document.querySelectorAll('[data-field]').forEach(el => {
+        el.oninput = e => { state.inputs[el.dataset.field] = e.target.value; saveCwDraft(state); };
+      });
+    };
+    renderFields();
+    document.querySelectorAll('[data-tpl]').forEach(b => {
+      b.onclick = () => {
+        state.template = b.dataset.tpl;
+        state.inputs = {};
+        document.querySelectorAll('[data-tpl]').forEach(x => {
+          x.classList.toggle('btn-primary', x.dataset.tpl === state.template);
+          x.classList.toggle('btn-outline', x.dataset.tpl !== state.template);
+        });
+        renderFields();
+        saveCwDraft(state);
+      };
+    });
+  } else {
+    // 二次创作模式事件绑定
+    const matList = document.getElementById('remix-materials');
+    if (matList) {
+      matList.querySelectorAll('[data-mat]').forEach(b => {
+        b.onclick = () => {
+          const id = b.dataset.mat;
+          if (state.remixMaterials.includes(id)) {
+            state.remixMaterials = state.remixMaterials.filter(x => x !== id);
+          } else {
+            state.remixMaterials.push(id);
+          }
+          b.classList.toggle('active');
+          saveCwDraft(state);
+        };
+      });
+    }
+    const taPosts = document.getElementById('remix-posts');
+    const taBrief = document.getElementById('remix-brief');
+    if (taPosts) taPosts.oninput = e => { state.remixPosts = e.target.value; saveCwDraft(state); };
+    if (taBrief) taBrief.oninput = e => { state.remixBrief = e.target.value; saveCwDraft(state); };
+  }
+
+  document.getElementById('cw-output').oninput = e => { state.output = e.target.value; saveCwDraft(state); };
+  document.getElementById('cw-copy').onclick = () => {
+    const out = document.getElementById('cw-output').value;
+    if (!out) return;
+    navigator.clipboard.writeText(out);
+    showToast(t('copied'), 'success');
+  };
+  document.getElementById('cw-save').onclick = () => {
+    const out = document.getElementById('cw-output').value;
+    if (!out) { showToast(t('noResult'), 'error'); return; }
+    const rec = { id:uid(), mode:state.mode, template:state.template, platform:state.platform, inputs:{...state.inputs}, remixMaterials:[...state.remixMaterials], remixPosts:state.remixPosts, remixBrief:state.remixBrief, content:out, createdAt:now() };
+    window.__copywriting.push(rec);
+    Store.saveCopywriting();
+    showToast(t('settingsSaved'), 'success');
+  };
+  document.getElementById('cw-gen').onclick = () => generateCopywriting(state);
+  if (window.lucide) lucide.createIcons();
+}
+
+function renderTemplatePanel(templates) {
+  return `
+    <div class="card">
+      <div class="section-title" style="margin-bottom:12px">${t('template')}</div>
+      <div class="flex gap-2" style="flex-wrap:wrap">
+        ${templates.map(tp => `
+          <button class="btn ${tp.id==='product'?'btn-primary':'btn-outline'}" data-tpl="${tp.id}">
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+            <span>${tr(tp.name)}</span>
+          </button>`).join('')}
+        <button class="btn btn-outline" data-tpl="custom" id="tpl-custom"><i data-lucide="edit-3" class="w-4 h-4"></i><span>${t('custom')}</span></button>
+      </div>
+      <div style="height:16px"></div>
+      <div class="section-title" id="tpl-title">${tr(COPYWRITING_TEMPLATES[0].name)}</div>
+      <div id="tpl-fields"></div>
+    </div>
+  `;
+}
+
+function renderRemixPanel(draft) {
+  const mats = window.__materials.filter(m => m.type === 'text');
+  const selected = draft && draft.remixMaterials ? draft.remixMaterials : [];
+  return `
+    <div class="card">
+      <div class="section-title" style="margin-bottom:12px">${t('remixMode')}</div>
+      <div class="section-desc" style="margin-bottom:16px">${t('remixDesc')}</div>
+      <div class="form-group">
+        <label class="label">${t('selectReferenceMaterials')}</label>
+        <div class="flex gap-2 wrap" id="remix-materials">
+          ${mats.length === 0 ? `<span style="color:var(--text-muted);font-size:13px">${t('noTextMaterials')}</span>` :
+            mats.map(m => `
+              <button type="button" class="chip ${selected.includes(m.id)?'active':''}" data-mat="${m.id}">${tr(m.title)}</button>
+            `).join('')}
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="label">${t('highTrafficPosts')}</label>
+        <textarea class="textarea" id="remix-posts" rows="5" placeholder="${t('pasteHighTrafficPosts')}">${esc(draft && draft.remixPosts || '')}</textarea>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px">${t('remixPostsHint')}</div>
+      </div>
+      <div class="form-group">
+        <label class="label">${t('remixBrief')}</label>
+        <textarea class="textarea" id="remix-brief" rows="3" placeholder="${t('remixBriefPlaceholder')}">${esc(draft && draft.remixBrief || '')}</textarea>
+      </div>
+    </div>
+  `;
+}
+
+async function generateCopywriting(state) {
+  const output = document.getElementById('cw-output');
+  output.value = t('generating');
+  const settings = Store.getSettings();
+  if (!settings.apiKey) {
+    showToast(t('noApiKey'), 'error');
+    output.value = '';
+    return;
+  }
+  const modelInfo = AI_MODELS[settings.model] || AI_MODELS.deepseek;
+  const rules = PLATFORM_RULES[state.platform] || PLATFORM_RULES.linkedin;
+
+  let systemPrompt = `You are a senior social media strategist for ${state.platform}. Rules: max ${rules.max} chars, use up to ${rules.hashtag} hashtags, tone should be ${rules.style}.`;
+  let userPrompt = '';
+
+  if (state.mode === 'remix') {
+    const selectedMats = window.__materials.filter(m => state.remixMaterials.includes(m.id));
+    const matContext = selectedMats.map(m => `=== ${tr(m.title)} ===\n${tr(m.content)}`).join('\n\n');
+    systemPrompt += ` Your task: deeply understand the brand voice from the reference materials and high-performing posts below, then write a fresh, unique ${state.platform} post. Do NOT use generic templates. Capture the specific context, angle, and core value proposition of the source content.`;
+    userPrompt = `Reference materials (brand story / assets):\n${matContext || '(none)'}\n\nPreviously high-performing posts:\n${state.remixPosts || '(none)'}\n\nCreative direction / new angle:\n${state.remixBrief || '(none)'}\n\nNow write one original, platform-native ${state.platform} post. Make it feel distinct from the examples and aligned with the brand voice.`;
+  } else {
+    const tpl = state.template === 'custom' ? null : COPYWRITING_TEMPLATES.find(x => x.id === state.template);
+    if (tpl) {
+      userPrompt = `Write a ${state.platform} ${tr(tpl.name)} post using these inputs:\n`;
+      tpl.fields.forEach(f => { userPrompt += `- ${tr(f.label)}: ${state.inputs[f.k] || ''}\n`; });
+      userPrompt += `\nFormat: 1-3 engaging paragraphs + relevant hashtags. Use line breaks.`;
+    } else {
+      userPrompt = state.inputs.prompt || '';
+    }
+  }
+
+  try {
+    const response = await fetch(modelInfo.endpoint, {
+      method:'POST',
+      headers: { 'Content-Type':'application/json', 'Authorization':'Bearer ' + settings.apiKey },
+      body: JSON.stringify({ model:modelInfo.model, messages:[{role:'system', content:systemPrompt},{role:'user', content:userPrompt}], temperature:0.8 })
+    });
+    if (!response.ok) {
+      const errText = await response.text().catch(()=>'');
+      throw new Error('API Error ' + response.status + ': ' + errText);
+    }
+    const data = await response.json();
+    let text = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
+    text = text.trim();
+    if (state.platform === 'x' && text.length > 280) text = text.slice(0, 277) + '...';
+    output.value = text;
+    state.output = text;
+    saveCwDraft(state);
+    showToast(t('generateSuccess'), 'success');
+  } catch (err) {
+    output.value = '';
+    showToast(err.message || 'Generation failed', 'error');
+  }
+}
+
+function renderCopyHistory() {
+  const content = document.getElementById('page-content');
+  const list = [...window.__copywriting].sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+  content.innerHTML = `
+    <div class="section-header">
+      <div><div class="section-title">${t('historyTitle')}</div>
+      <div class="section-desc">${list.length} ${t('totalCopywriting')}</div></div>
+      <button class="btn btn-ghost btn-sm" onclick="window.location.hash='#/copywriting'">← ${t('copywriting')}</button>
+    </div>
+    ${list.length === 0 ? `<div class="empty-state card"><div class="empty-state-icon"><i data-lucide="inbox" style="width:32px;height:32px"></i></div>${t('noData')}</div>` :
+      list.map(c => `
+        <div class="card" style="margin-bottom:12px">
+          <div class="flex gap-2 mb-2 wrap">
+            <span class="tag" style="background:#2563EB20;color:#2563EB">${c.platform.toUpperCase()}</span>
+            <span class="tag tag-gray">${c.template}</span>
+            <span style="font-size:11px;color:var(--text-muted)">${fmtDate(c.createdAt)}</span>
+          </div>
+          <div class="text-sm" style="white-space:pre-wrap">${esc(c.content).slice(0, 300)}${c.content.length > 300 ? '...' : ''}</div>
+          <div class="flex gap-2 mt-2">
+            <button class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText(${JSON.stringify(c.content).replace(/"/g,'&quot;')}).then(()=>showToast(t('copied'),'success'))"><i data-lucide="copy" class="w-3 h-3"></i>${t('copy')}</button>
+            <button class="btn btn-ghost btn-sm" onclick="deleteCopyItem('${c.id}')"><i data-lucide="trash-2" class="w-3 h-3"></i>${t('del')}</button>
+          </div>
+        </div>`).join('')}
+  `;
+  if (window.lucide) lucide.createIcons();
+}
+function deleteCopyItem(id) {
+  window.__copywriting = window.__copywriting.filter(x => x.id !== id);
+  Store.saveCopywriting();
+  showToast(t('materialDeleted'), 'success');
+  renderCopyHistory();
+}
+
+/* ============ PART 10: 图片处理模块 ============ */
+function renderImageProcess() {
+  const content = document.getElementById('page-content');
+  const sizes = SIZES;
+  content.innerHTML = `
+    <div class="section-header">
+      <div><div class="section-title">${t('imageProcess')}</div>
+      <div class="section-desc">${t('imageDesc')}</div></div>
+    </div>
+    <div class="grid-2" style="grid-template-columns: 1fr 1fr">
+      <div class="card">
+        <div class="section-title" style="margin-bottom:12px">${t('uploadImage')}</div>
+        <div class="form-group">
+          <input type="file" id="img-upload" accept="image/*" style="display:none">
+          <button class="btn btn-secondary" id="img-pick"><i data-lucide="upload-cloud" class="w-4 h-4"></i>${t('uploadImage')}</button>
+        </div>
+        <div class="form-group" id="img-preview-box" style="display:none">
+          <div class="label">${t('preview')}</div>
+          <img id="img-preview" style="max-width:100%;border-radius:8px" />
+          <div style="font-size:12px;color:var(--text-sec);margin-top:8px" id="img-info"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-bottom:12px">${t('sizesTitle')}</div>
+        <div id="size-list" class="grid-2" style="gap:8px;max-height:500px;overflow-y:auto">
+          ${sizes.map(s => `
+            <button class="size-card" data-size="${s.id}">
+              <div class="size-visual" style="aspect-ratio:${s.w}/${s.h}">
+                <div class="size-visual-inner">${s.w}×${s.h}</div>
+              </div>
+              <div style="font-size:12px;font-weight:500">${tr(s.name)}</div>
+              <div style="font-size:10px;color:var(--text-muted)">${s.w}×${s.h}</div>
+            </button>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="card mt-4" id="result-card" style="display:none">
+      <div class="section-title" style="margin-bottom:12px">${t('exportResult')}</div>
+      <div id="result-list" class="grid-2" style="gap:12px"></div>
+    </div>
+  `;
+  let state = { image:null, name:'', selectedSize:null };
+  document.getElementById('img-pick').onclick = () => document.getElementById('img-upload').click();
+  document.getElementById('img-upload').onchange = e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    state.name = f.name.replace(/\.[^.]+$/, '');
+    const r = new FileReader();
+    r.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        state.image = img;
+        document.getElementById('img-preview').src = ev.target.result;
+        document.getElementById('img-preview-box').style.display = '';
+        document.getElementById('img-info').textContent = `${img.width}×${img.height} · ${(f.size/1024).toFixed(1)}KB`;
+      };
+      img.src = ev.target.result;
+    };
+    r.readAsDataURL(f);
+  };
+  document.querySelectorAll('[data-size]').forEach(b => {
+    b.onclick = () => {
+      if (!state.image) { showToast(t('uploadFirst'), 'error'); return; }
+      const size = SIZES.find(s => s.id === b.dataset.size);
+      const canvas = document.createElement('canvas');
+      canvas.width = size.w; canvas.height = size.h;
+      const ctx = canvas.getContext('2d');
+      // Cover 模式裁剪
+      const srcRatio = state.image.width / state.image.height;
+      const dstRatio = size.w / size.h;
+      let sw, sh, sx, sy;
+      if (srcRatio > dstRatio) {
+        sh = state.image.height; sw = sh * dstRatio; sx = (state.image.width - sw) / 2; sy = 0;
+      } else {
+        sw = state.image.width; sh = sw / dstRatio; sx = 0; sy = (state.image.height - sh) / 2;
+      }
+      ctx.drawImage(state.image, sx, sy, sw, sh, 0, 0, size.w, size.h);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      const fname = `${state.name}_${size.id}_${size.w}x${size.h}.jpg`;
+      // 显示结果
+      document.getElementById('result-card').style.display = '';
+      document.getElementById('result-list').innerHTML = `
+        <div class="material-card">
+          <img src="${dataUrl}" style="width:100%;border-radius:6px">
+          <div style="font-size:12px;margin-top:8px;font-weight:500">${tr(size.name)}</div>
+          <div style="font-size:11px;color:var(--text-muted)">${size.w}×${size.h}</div>
+          <button class="btn btn-primary btn-sm w-full mt-2" id="dl-${size.id}"><i data-lucide="download" class="w-4 h-4"></i>${t('download')}</button>
+        </div>`;
+      document.getElementById('dl-' + size.id).onclick = () => {
+        const a = document.createElement('a');
+        a.href = dataUrl; a.download = fname; a.click();
+        showToast(t('download'), 'success');
+      };
+      // 存到素材库
+      window.__materials.push({ id:uid(), title:{ zh: fname, en: fname }, content:{ zh:'[图片]', en:'[Image]' }, tags:[], platform:size.platform, type:'image', thumbnail:dataUrl, createdAt:now(), updatedAt:now() });
+      Store.saveMaterials();
+      if (window.lucide) lucide.createIcons();
+    };
+  });
+  if (window.lucide) lucide.createIcons();
+}
+
+/* ============ PART 11: 线索管理 ============ */
+let leadsFilter = { platform:'', status:'', keyword:'' };
+function renderLeads() {
+  const content = document.getElementById('page-content');
+  const leads = window.__leads.filter(l => {
+    if (leadsFilter.platform && l.platform !== leadsFilter.platform) return false;
+    if (leadsFilter.status && l.status !== leadsFilter.status) return false;
+    if (leadsFilter.keyword) {
+      const k = leadsFilter.keyword.toLowerCase();
+      if (!(tr(l.name) + tr(l.handle) + tr(l.note)).toLowerCase().includes(k)) return false;
+    }
+    return true;
+  });
+  content.innerHTML = `
+    <div class="section-header">
+      <div><div class="section-title">${t('leads')}</div>
+      <div class="section-desc">${t('totalLeads')}: ${window.__leads.length}</div></div>
+      <div class="flex gap-2">
+        <button class="btn btn-secondary btn-sm" onclick="window.location.hash='#/leads/report'"><i data-lucide="bar-chart-3" class="w-4 h-4"></i>${t('monthlyReport')}</button>
+        <button class="btn btn-primary btn-sm" onclick="openLeadEditor()"><i data-lucide="plus" class="w-4 h-4"></i>${t('newLead')}</button>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <input class="input" style="max-width:240px" placeholder="${t('searchPlaceholder')}" id="l-keyword" value="${leadsFilter.keyword}">
+      <select class="select" id="l-platform">
+        <option value="">${t('all')} ${t('platform')}</option>
+        <option value="linkedin">LinkedIn</option>
+        <option value="facebook">Facebook</option>
+        <option value="instagram">Instagram</option>
+        <option value="x">X (Twitter)</option>
+      </select>
+      <select class="select" id="l-status">
+        <option value="">${t('all')} ${t('status')}</option>
+        <option value="new">${t('new')}</option>
+        <option value="contacted">${t('contacted')}</option>
+        <option value="converted">${t('converted')}</option>
+      </select>
+    </div>
+    ${leads.length === 0 ? `<div class="empty-state card"><div class="empty-state-icon"><i data-lucide="users" style="width:32px;height:32px"></i></div>${t('noData')}</div>` :
+      `<div class="card" style="overflow:hidden"><table class="table">
+        <thead><tr>
+          <th>${t('name')}</th><th>${t('handle')}</th><th>${t('platform')}</th><th>${t('status')}</th><th>${t('note')}</th><th>${t('createdAt')}</th><th></th>
+        </tr></thead>
+        <tbody>
+          ${leads.map(l => `
+            <tr>
+              <td style="font-weight:500">${tr(l.name)}</td>
+              <td style="color:var(--primary)">@${tr(l.handle)}</td>
+              <td>${l.platform.toUpperCase()}</td>
+              <td><span class="tag ${l.status==='converted'?'tag-green':l.status==='contacted'?'tag-blue':'tag-gray'}">${t(l.status)}</span></td>
+              <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${tr(l.note) || '-'}</td>
+              <td style="font-size:11px;color:var(--text-muted)">${fmtDate(l.createdAt)}</td>
+              <td><div class="flex gap-1">
+                <button class="btn btn-ghost btn-sm" onclick="openLeadEditor('${l.id}')"><i data-lucide="edit-3" class="w-3 h-3"></i></button>
+                <button class="btn btn-ghost btn-sm" onclick="deleteLead('${l.id}')"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+              </div></td>
+            </tr>
+          `).join('')}
+        </tbody></table></div>`}
+  `;
+  document.getElementById('l-keyword').oninput = e => { leadsFilter.keyword = e.target.value; renderLeads(); };
+  document.getElementById('l-platform').value = leadsFilter.platform;
+  document.getElementById('l-platform').onchange = e => { leadsFilter.platform = e.target.value; renderLeads(); };
+  document.getElementById('l-status').value = leadsFilter.status;
+  document.getElementById('l-status').onchange = e => { leadsFilter.status = e.target.value; renderLeads(); };
+  if (window.lucide) lucide.createIcons();
+}
+
+function openLeadEditor(id) {
+  const l = id ? window.__leads.find(x => x.id === id) : { id:null, name:{zh:'',en:''}, handle:'', platform:'linkedin', status:'new', note:{zh:'',en:''} };
+  const isNew = !id;
+  showModal({
+    title: isNew ? t('newLead') : t('edit'),
+    body: `
+      <div class="form-group"><label class="label">${t('name')}</label>
+        <input class="input" id="lead-name" value="${esc(tr(l.name))}"></div>
+      <div class="form-group"><label class="label">${t('handle')}</label>
+        <input class="input" id="lead-handle" value="${esc(l.handle || '')}"></div>
+      <div class="form-group"><label class="label">${t('platform')}</label>
+        <select class="select" id="lead-platform">
+          ${Object.keys(PLATFORMS).map(p => `<option value="${p}" ${l.platform===p?'selected':''}>${PLATFORMS[p].name}</option>`).join('')}
+        </select></div>
+      <div class="form-group"><label class="label">${t('status')}</label>
+        <select class="select" id="lead-status">
+          <option value="new" ${l.status==='new'?'selected':''}>${t('new')}</option>
+          <option value="contacted" ${l.status==='contacted'?'selected':''}>${t('contacted')}</option>
+          <option value="converted" ${l.status==='converted'?'selected':''}>${t('converted')}</option>
+        </select></div>
+      <div class="form-group"><label class="label">${t('note')}</label>
+        <textarea class="textarea" id="lead-note" rows="3">${esc(tr(l.note))}</textarea></div>
+    `,
+    footer: [
+      { label: t('cancel'), class:'btn-ghost' },
+      { label: t('save'), class:'btn-primary', action: () => {
+        const name = document.getElementById('lead-name').value;
+        const handle = document.getElementById('lead-handle').value;
+        const platform = document.getElementById('lead-platform').value;
+        const status = document.getElementById('lead-status').value;
+        const note = document.getElementById('lead-note').value;
+        if (!name) { showToast(t('nameRequired'), 'error'); return; }
+        if (isNew) {
+          window.__leads.push({ id:uid(), name:{zh:name,en:name}, handle, platform, status, note:{zh:note,en:note}, createdAt:now(), updatedAt:now() });
+        } else {
+          l.name = {zh:name,en:name}; l.handle = handle; l.platform = platform; l.status = status; l.note = {zh:note,en:note}; l.updatedAt = now();
+        }
+        Store.saveLeads();
+        showToast(t('settingsSaved'), 'success');
+        renderLeads();
+      }}
+    ]
+  });
+}
+
+function deleteLead(id) {
+  confirmModal({
+    title: t('deleteConfirm'), content: t('deleteConfirmMsg'), danger: true,
+    onConfirm: () => {
+      window.__leads = window.__leads.filter(x => x.id !== id);
+      Store.saveLeads();
+      showToast(t('materialDeleted'), 'success');
+      renderLeads();
+    }
+  });
+}
+
+/* ============ PART 12: 月度报告 ============ */
+function renderMonthlyReport() {
+  const content = document.getElementById('page-content');
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const monthStart = new Date(year, month, 1);
+  const monthEnd = new Date(year, month + 1, 0);
+  const monthlyLeads = window.__leads.filter(l => {
+    const d = new Date(l.createdAt);
+    return d >= monthStart && d <= monthEnd;
+  });
+  const byStatus = { new:0, contacted:0, converted:0 };
+  monthlyLeads.forEach(l => { if (byStatus[l.status] !== undefined) byStatus[l.status]++; });
+  const byPlatform = {};
+  monthlyLeads.forEach(l => { byPlatform[l.platform] = (byPlatform[l.platform] || 0) + 1; });
+  const total = monthlyLeads.length;
+  const conversionRate = total > 0 ? ((byStatus.converted / total) * 100).toFixed(1) : 0;
+  content.innerHTML = `
+    <div class="section-header">
+      <div><div class="section-title">${t('monthlyReport')}</div>
+      <div class="section-desc">${year}-${String(month+1).padStart(2,'0')}</div></div>
+      <button class="btn btn-ghost btn-sm" onclick="window.location.hash='#/leads'">← ${t('leads')}</button>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-icon blue"><i data-lucide="users" style="width:24px;height:24px"></i></div>
+        <div><div class="stat-value">${total}</div><div class="stat-label">${t('totalLeads')}</div></div></div>
+      <div class="stat-card"><div class="stat-icon green"><i data-lucide="check-circle" style="width:24px;height:24px"></i></div>
+        <div><div class="stat-value">${byStatus.converted}</div><div class="stat-label">${t('converted')}</div></div></div>
+      <div class="stat-card"><div class="stat-icon orange"><i data-lucide="phone" style="width:24px;height:24px"></i></div>
+        <div><div class="stat-value">${byStatus.contacted}</div><div class="stat-label">${t('contacted')}</div></div></div>
+      <div class="stat-card"><div class="stat-icon purple"><i data-lucide="trending-up" style="width:24px;height:24px"></i></div>
+        <div><div class="stat-value">${conversionRate}%</div><div class="stat-label">${t('conversionRate')}</div></div></div>
+    </div>
+    <div class="grid-2" style="margin-top:16px">
+      <div class="card">
+        <div class="section-title" style="margin-bottom:12px">${t('status')}</div>
+        <div class="flex flex-col gap-3">
+          ${['converted','contacted','new'].map(s => `
+            <div>
+              <div class="flex justify-between mb-1"><span style="font-size:13px">${t(s)}</span><span style="font-weight:600">${byStatus[s]}</span></div>
+              <div class="progress"><div class="progress-bar ${s==='converted'?'green':s==='contacted'?'blue':'gray'}" style="width:${total ? (byStatus[s]/total*100) : 0}%"></div></div>
+            </div>`).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-bottom:12px">${t('platform')}</div>
+        ${Object.keys(PLATFORMS).map(p => `
+          <div class="flex justify-between py-2 border-b" style="border-color:var(--border)">
+            <div class="flex items-center gap-2"><i data-lucide="${PLATFORMS[p].icon}" style="width:16px;height:16px;color:${PLATFORMS[p].color}"></i>${PLATFORMS[p].name}</div>
+            <div class="font-semibold">${byPlatform[p] || 0}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="flex gap-2 mt-4">
+      <button class="btn btn-secondary" id="export-csv"><i data-lucide="download" class="w-4 h-4"></i>导出 CSV</button>
+    </div>
+  `;
+  document.getElementById('export-csv').onclick = () => {
+    const headers = ['Name','Handle','Platform','Status','Note','CreatedAt'];
+    const rows = monthlyLeads.map(l => [tr(l.name), l.handle, l.platform, l.status, tr(l.note).replace(/,/g,' '), l.createdAt].map(x => `"${x}"`).join(','));
+    const csv = '\ufeff' + headers.join(',') + '\n' + rows.join('\n');
+    const blob = new Blob([csv], { type:'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `leads_${year}_${month+1}.csv`; a.click();
+    showToast(t('download'), 'success');
+  };
+  if (window.lucide) lucide.createIcons();
+}
+
+/* ============ PART 13: 设置中心 ============ */
+function renderSettings() {
+  const content = document.getElementById('page-content');
+  const settings = Store.getSettings();
+  content.innerHTML = `
+    <div class="section-header">
+      <div><div class="section-title">${t('settings')}</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title" style="margin-bottom:12px">${t('aiModel')}</div>
+        <div class="form-group">
+          <label class="label">${t('selectModel')}</label>
+          <select class="select" id="s-model">
+            ${Object.entries(AI_MODELS).map(([k,v]) => `<option value="${k}" ${settings.model===k?'selected':''}>${v.name}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="label">${t('apiKey')}</label>
+          <div style="display:flex;gap:8px">
+            <input class="input" id="s-apikey" type="password" placeholder="${t('apiKeyPlaceholder')}" value="${settings.apiKey ? '****已设置****' : ''}" style="flex:1">
+            <button class="btn btn-secondary btn-sm" id="s-apikey-edit">${t('edit')}</button>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px">${t('apiKeyDesc')}</div>
+        </div>
+        <div class="form-group" style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--border-color)">
+          <label class="label">${t('proxyUrl')}</label>
+          <input class="input" id="s-proxy" placeholder="https://your-worker.xxx.workers.dev/?url=" value="${esc(settings.proxyUrl || '')}">
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px">${t('proxyUrlDesc')}</div>
+        </div>
+        <button class="btn btn-primary" id="s-save"><i data-lucide="save" class="w-4 h-4"></i>${t('save')}</button>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-bottom:12px">${t('appearance')}</div>
+        <div class="form-group">
+          <label class="label">${t('language')}</label>
+          <select class="select" id="s-lang">
+            <option value="zh" ${window.__lang==='zh'?'selected':''}>中文</option>
+            <option value="en" ${window.__lang==='en'?'selected':''}>English</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="label">${t('theme')}</label>
+          <select class="select" id="s-theme">
+            <option value="light" ${window.__theme==='light'?'selected':''}>${t('lightMode')}</option>
+            <option value="dark" ${window.__theme==='dark'?'selected':''}>${t('darkMode')}</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="card mt-4">
+      <div class="section-title" style="margin-bottom:12px">${t('dataManagement')}</div>
+      <div class="grid-2">
+        <div>
+          <div class="form-group">
+            <label class="label">${t('backupData')}</label>
+            <div class="flex gap-2">
+              <button class="btn btn-secondary" id="export-json"><i data-lucide="download" class="w-4 h-4"></i>${t('exportJson')}</button>
+              <button class="btn btn-secondary" id="import-json"><i data-lucide="upload" class="w-4 h-4"></i>${t('importJson')}</button>
+              <input type="file" id="import-file" accept=".json" style="display:none">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="label">${t('clearData')}</label>
+            <button class="btn btn-danger" id="clear-data"><i data-lucide="trash-2" class="w-4 h-4"></i>${t('clearAllData')}</button>
+          </div>
+        </div>
+        <div>
+          <div class="form-group">
+            <label class="label">${t('storageStatus')}</label>
+            <div class="progress"><div class="progress-bar blue" id="storage-bar" style="width:0%"></div></div>
+            <div style="font-size:12px;color:var(--text-sec);margin-top:4px" id="storage-info">计算中...</div>
+          </div>
+          <div class="form-group">
+            <label class="label">${t('trash')}</label>
+            <button class="btn btn-outline btn-sm" id="view-trash"><i data-lucide="trash" class="w-4 h-4"></i>${t('viewTrash')} (${window.__trash.length})</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card mt-4">
+      <div class="section-title" style="margin-bottom:12px">${t('about')}</div>
+      <div style="font-size:13px">
+        <p>${t('aboutDesc')}</p>
+        <p style="margin-top:8px;color:var(--text-sec)">Version: 1.0.0 · ${t('techStack')}</p>
+      </div>
+    </div>
+  `;
+  let totalSize = 0;
+  const dataStr = JSON.stringify({ materials: window.__materials, copywriting: window.__copywriting, leads: window.__leads, tags: window.__tags, trash: window.__trash });
+  totalSize = new Blob([dataStr]).size;
+  const pct = Math.min(100, (totalSize / 5242880) * 100);
+  document.getElementById('storage-bar').style.width = pct + '%';
+  document.getElementById('storage-info').textContent = `${(totalSize/1024).toFixed(1)} KB / 5 MB (${pct.toFixed(1)}%)`;
+
+  let editingKey = false;
+  const kEl = document.getElementById('s-apikey');
+  document.getElementById('s-apikey-edit').onclick = () => {
+    if (!editingKey) { kEl.value = ''; kEl.type = 'text'; editingKey = true; }
+    else { kEl.type = 'password'; editingKey = false; }
+  };
+  kEl.oninput = () => {
+    // 用户开始输入即视为编辑状态
+    if (kEl.value && kEl.value !== '****已设置****') editingKey = true;
+  };
+  document.getElementById('s-save').onclick = () => {
+    const model = document.getElementById('s-model').value;
+    let apiKey = settings.apiKey;
+    // 用户直接复制粘贴 Key，不再做 base64 转码，避免调用时解码失败
+    if (kEl.value && kEl.value !== '****已设置****') {
+      apiKey = kEl.value.trim();
+    }
+    const proxyUrl = document.getElementById('s-proxy').value.trim();
+    Store.setSettings({ ...settings, model, apiKey, proxyUrl });
+    showToast(t('settingsSaved'), 'success');
+    editingKey = false;
+    kEl.type = 'password'; kEl.value = apiKey ? '****已设置****' : '';
+  };
+  document.getElementById('s-lang').onchange = e => {
+    window.__lang = e.target.value; localStorage.setItem('lang', window.__lang); renderLayout();
+  };
+  document.getElementById('s-theme').onchange = e => {
+    window.__theme = e.target.value; localStorage.setItem('theme', window.__theme);
+    if (window.__theme === 'dark') document.documentElement.setAttribute('data-mode','dark');
+    else document.documentElement.removeAttribute('data-mode');
+    renderLayout();
+  };
+  document.getElementById('export-json').onclick = () => {
+    const data = { materials: window.__materials, copywriting: window.__copywriting, leads: window.__leads, tags: window.__tags, trash: window.__trash, settings: Store.getSettings(), exportedAt: now() };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `social-assistant-backup-${Date.now()}.json`; a.click();
+    showToast(t('download'), 'success');
+  };
+  document.getElementById('import-json').onclick = () => document.getElementById('import-file').click();
+  document.getElementById('import-file').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        confirmModal({ title: t('importConfirm'), content: t('importMsg'),
+          onConfirm: () => {
+            if (data.materials) { window.__materials = data.materials; Store.saveMaterials(); }
+            if (data.copywriting) { window.__copywriting = data.copywriting; Store.saveCopywriting(); }
+            if (data.leads) { window.__leads = data.leads; Store.saveLeads(); }
+            if (data.tags) { window.__tags = data.tags; Store.saveTags(); }
+            if (data.trash) { window.__trash = data.trash; Store.saveTrash(); }
+            if (data.settings) { localStorage.setItem('settings', JSON.stringify(data.settings)); }
+            showToast(t('settingsSaved'), 'success');
+            renderLayout();
+          }
+        });
+      } catch(err) { showToast('Invalid JSON', 'error'); }
+    };
+    r.readAsText(f);
+  };
+  document.getElementById('clear-data').onclick = () => {
+    confirmModal({ title: t('clearData'), content: t('clearDataMsg'), danger: true,
+      onConfirm: () => { localStorage.clear(); location.reload(); }
+    });
+  };
+  document.getElementById('view-trash').onclick = () => {
+    showModal({ title: t('viewTrash'), body: `<div class="text-sm">${window.__trash.length === 0 ? t('noData') : window.__trash.map(tr => `<div style="padding:8px 0;border-bottom:1px solid var(--border)">[${tr.type}] ${fmtDate(tr.deletedAt)}</div>`).join('')}</div>`,
+      footer: [
+        { label: t('clearTrash'), class:'btn-danger', action: () => { window.__trash = []; Store.saveTrash(); showToast('Done','success'); renderLayout(); } },
+        { label: t('close'), class:'btn-ghost' }
+      ]
+    });
+  };
+  if (window.lucide) lucide.createIcons();
+}
+
+/* ============ PART 14: 启动 ============ */
+window.addEventListener('DOMContentLoaded', () => {
+  if (window.__theme === 'dark') document.documentElement.setAttribute('data-mode','dark');
+  Store.ensureSampleData();
+  if (!window.location.hash) window.location.hash = '#/';
+  renderLayout();
+});
+</script>
+</body>
+</html>
+
